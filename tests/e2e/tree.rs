@@ -105,6 +105,58 @@ fn new_rename_and_delete() {
 }
 
 #[test]
+fn c_duplicates_the_selected_file_or_folder_next_to_it() {
+    let mut e = project();
+    e.keys("enter down down c");
+    assert_eq!(e.read_file("src/app+1.ts"), "export const app = 1;\n");
+    e.keys("c");
+    assert!(e.file_exists("src/app+2.ts"));
+    e.snapshot("tree_duplicate_file");
+    e.keys("home c");
+    assert_eq!(e.read_file("src+1/lib/util.ts"), "export const util = 2;\n");
+    e.assert_screen_contains("Duplicated to src+1");
+}
+
+#[test]
+fn cut_and_paste_moves_a_file_and_the_open_document_with_it() {
+    let mut e = project();
+    e.keys("end enter ctrl+t f ctrl+x");
+    e.assert_screen_contains("Cut README.md");
+    e.keys("home ctrl+v");
+    assert!(!e.file_exists("README.md"));
+    assert_eq!(e.read_file("src/README.md"), "# demo\n");
+    let path = e.app().doc().path.clone().unwrap();
+    assert!(path.ends_with("src/README.md"));
+    e.keys("ctrl+v");
+    e.assert_screen_contains("Nothing to paste");
+}
+
+#[test]
+fn copy_and_paste_puts_a_copy_in_the_selected_folder() {
+    let mut e = project();
+    e.keys("enter down down ctrl+c up ctrl+v");
+    assert!(e.file_exists("src/app.ts"));
+    assert_eq!(e.read_file("src/lib/app.ts"), "export const app = 1;\n");
+    e.keys("ctrl+v");
+    assert!(e.file_exists("src/lib/app+1.ts"));
+    e.snapshot("tree_paste_copy");
+    e.keys("home ctrl+c ctrl+v");
+    e.assert_screen_contains("Cannot paste src into itself");
+}
+
+#[test]
+fn show_full_path_shows_the_absolute_path_of_the_file() {
+    let mut e = Harness::builder()
+        .size(200, 12)
+        .file("src/app.ts", "export const app = 1;\n")
+        .open("src/app.ts")
+        .start();
+    e.command("file.showPath");
+    let expected = e.root().join("src/app.ts").to_string_lossy().into_owned();
+    e.assert_screen_contains(&expected);
+}
+
+#[test]
 fn a_click_on_a_button_answers_a_question() {
     let mut e = Harness::builder()
         .size(60, 12)

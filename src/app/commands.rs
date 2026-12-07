@@ -2,8 +2,8 @@
 //! commands by id; plugin commands share the same namespace.
 
 use super::{
-    App, Direction, FindField, Focus, Menu, MenuItem, MenuSpec, Overlay, Preview, Prompt,
-    PromptKind, Side,
+    App, Direction, FileClipboard, FindField, Focus, Menu, MenuItem, MenuSpec, Overlay, Preview,
+    Prompt, PromptKind, Side,
 };
 use crate::clipboard::CopyOutcome;
 use crate::editor::history::EditKind;
@@ -185,6 +185,8 @@ const PANE_MENU: MenuSpec = MenuSpec {
         once(&["="], "Equal sizes", "view.equalPanes"),
         once(&["c"], "Close this pane", "view.closePane"),
         once(&["o"], "Close the other panes", "view.closeOtherPanes"),
+        once(&["n"], "Next tab", "tab.next"),
+        once(&["p"], "Previous tab", "tab.previous"),
         once(&["x"], "Close this tab", "tab.close"),
         once(&["t"], "Close the tabs not on screen", "tab.closeOthers"),
         once(
@@ -262,7 +264,12 @@ commands! {
     "file.new", "New file…", File, Anywhere => |app| new_file_prompt(app, None);
     "file.rename", "Rename…", File, File => rename_prompt;
     "file.delete", "Delete…", File, File => delete_prompt;
+    "file.duplicate", "Duplicate", File, File => duplicate;
+    "file.copy", "Copy", File, Tree => |app| clip_file(app, false);
+    "file.cut", "Cut (to move)", File, Tree => |app| clip_file(app, true);
+    "file.paste", "Paste into the selected folder", File, Tree => paste_file;
     "file.copyPath", "Copy relative path", File, File => copy_path;
+    "file.showPath", "Show full path", File, File => show_path;
     "file.saveAll", "Save all", File, Anywhere => |app| {
         save_all(app);
     };
@@ -334,20 +341,8 @@ commands! {
     "view.focusPaneAbove", "Focus the pane above", View, Editor => |app| app.focus_pane_on(Side::Above);
     "view.focusPaneBelow", "Focus the pane below", View, Editor => |app| app.focus_pane_on(Side::Below);
     "view.toggleScrollSync", "Scroll all panes together (sync on / off)", View, Editor => App::toggle_scroll_sync;
-    "switch.next", "Switch to a tab (1-9); again: next tab", View, Anywhere => |app| {
-        if app.switcher.is_some() {
-            app.step_tab(1);
-        } else {
-            app.start_switcher();
-        }
-    };
-    "switch.previous", "Switch to a tab; again: previous tab", View, Anywhere => |app| {
-        if app.switcher.is_some() {
-            app.step_tab(-1);
-        } else {
-            app.start_switcher();
-        }
-    };
+    "switch.next", "Switch to a tab (1-9); again: pick the next one", View, Anywhere => |app| app.start_switcher(1);
+    "switch.previous", "Switch to a tab; again: pick the previous one", View, Anywhere => |app| app.start_switcher(-1);
     "tab.next", "Next tab", View, Anywhere => |app| app.step_tab(1);
     "tab.previous", "Previous tab", View, Anywhere => |app| app.step_tab(-1);
     "tab.close", "Close this tab", View, Editor => App::close_current_tab;
@@ -414,12 +409,26 @@ const LISTED_WHEN: &[(&[&str], Condition)] = &[
     (&["file.reload", "tree.reveal", "bookmark.toggle"], |app| {
         app.doc().path.is_some()
     }),
-    (&["file.rename", "file.delete", "file.copyPath"], |app| {
-        target_path(app).is_some()
-    }),
-    (&["picker.filesInFolder", "picker.grepInFolder"], |app| {
-        app.tree.selected_row().is_some()
-    }),
+    (
+        &[
+            "file.rename",
+            "file.delete",
+            "file.duplicate",
+            "file.copyPath",
+            "file.showPath",
+        ],
+        |app| target_path(app).is_some(),
+    ),
+    (&["file.paste"], |app| app.file_clipboard.is_some()),
+    (
+        &[
+            "picker.filesInFolder",
+            "picker.grepInFolder",
+            "file.copy",
+            "file.cut",
+        ],
+        |app| app.tree.selected_row().is_some(),
+    ),
     (&["find.next", "find.previous"], |app| {
         !app.find.input.text.is_empty()
     }),
@@ -1032,7 +1041,25 @@ pub fn accept_picker(app: &mut App, picker: Box<Picker>) {
 
 /// Keeps the preview of the selected picker item up to date.
 pub fn update_preview(app: &mut App) {
+    if app.overlay.is_none()
+        && app.switcher_visible()
+        && let Some(path) = app.switch_pick().map(|p| p.to_path_buf())
+    {
+        if app
+            .preview
+            .as_ref()
+            .is_some_and(|p| p.path == path && p.landing.is_some())
+        {
+            return;
+        }
+        let landing = app.landing(&path);
+        let mut preview = preview_of(app, path, &landing.text);
+        preview.landing = Some(landing.line);
+        app.preview = Some(preview);
+        return;
+    }
     let Some(Overlay::Picker(picker)) = &app.overlay else {
+        app.preview = None;
         return;
     };
     let path = match picker.selected_item() {
@@ -1044,28 +1071,42 @@ pub fn update_preview(app: &mut App) {
         app.preview = None;
         return;
     };
-    if app.preview.as_ref().is_some_and(|p| p.path == path) {
+    if app
+        .preview
+        .as_ref()
+        .is_some_and(|p| p.path == path && p.landing.is_none())
+    {
         return;
     }
-    let text = match std::fs::metadata(&path) {
-        Ok(meta) if meta.len() <= 2 * 1024 * 1024 => std::fs::read(&path)
+    let text = preview_text(&path);
+    app.preview = Some(preview_of(app, path, &text));
+}
+
+/// The text of a file on disk for a preview, or a note why there is none.
+pub fn preview_text(path: &std::path::Path) -> String {
+    let text = match std::fs::metadata(path) {
+        Ok(meta) if meta.len() <= 2 * 1024 * 1024 => std::fs::read(path)
             .ok()
             .and_then(|bytes| String::from_utf8(bytes).ok())
             .unwrap_or_else(|| "(binary file)".to_string()),
         Ok(_) => "(file too large to preview)".to_string(),
         Err(_) => String::new(),
     };
-    let text = text.replace("\r\n", "\n");
+    text.replace("\r\n", "\n")
+}
+
+fn preview_of(app: &App, path: std::path::PathBuf, text: &str) -> Preview {
     let first_line = text.lines().next().unwrap_or("");
     let styles = languages::detect(&path, first_line)
         .filter(|_| text.len() < 512 * 1024)
-        .map(|language| syntax::highlight_text(language, &text, &app.theme))
+        .map(|language| syntax::highlight_text(language, text, &app.theme))
         .unwrap_or_default();
-    app.preview = Some(Preview {
+    Preview {
         path,
         lines: text.split('\n').map(str::to_string).collect(),
         styles,
-    });
+        landing: None,
+    }
 }
 
 fn toggle_tree(app: &mut App) {
@@ -1131,6 +1172,159 @@ fn delete_prompt(app: &mut App) {
     app.overlay = Some(Overlay::Prompt(prompt));
 }
 
+fn clip_file(app: &mut App, cut: bool) {
+    let Some(path) = app.tree.selected_path().map(|p| p.to_path_buf()) else {
+        return;
+    };
+    let verb = if cut { "Cut" } else { "Copied" };
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    app.notify(format!("{verb} {name}"));
+    app.file_clipboard = Some(FileClipboard { path, cut });
+}
+
+fn paste_file(app: &mut App) {
+    let Some(FileClipboard { path: from, cut }) = app.file_clipboard.clone() else {
+        app.notify("Nothing to paste: copy or cut a file in the tree first");
+        return;
+    };
+    if !from.exists() {
+        app.file_clipboard = None;
+        app.error(format!("{} no longer exists", app.relative(&from)));
+        return;
+    }
+    let dir = app.tree.target_dir();
+    if from.is_dir() && dir.starts_with(&from) {
+        app.error(format!("Cannot paste {} into itself", app.relative(&from)));
+        return;
+    }
+    let Some(name) = from.file_name() else {
+        return;
+    };
+    let mut to = dir.join(name);
+    if cut && to == from {
+        app.file_clipboard = None;
+        return;
+    }
+    if to.exists() {
+        to = duplicate_path(&to);
+    }
+    let result = if cut {
+        std::fs::rename(&from, &to)
+    } else {
+        copy_recursively(&from, &to)
+    };
+    match result {
+        Ok(()) => {
+            if cut {
+                app.file_clipboard = None;
+                moved(app, &from, &to);
+                app.notify(format!("Moved to {}", app.relative(&to)));
+            } else {
+                app.notify(format!("Pasted {}", app.relative(&to)));
+            }
+            app.tree.rebuild(&app.git);
+            app.tree.reveal(&to, &app.git);
+            app.tree.ensure_visible(app.tree_list_height());
+            app.refresh_files();
+            app.refresh_git();
+        }
+        Err(err) => app.error(format!("Could not paste {}: {err}", app.relative(&from))),
+    }
+}
+
+/// Points the documents, tabs and recent files under `from` to `to` after
+/// a rename or a move.
+fn moved(app: &mut App, from: &std::path::Path, to: &std::path::Path) {
+    let moved_path = |path: &std::path::Path| {
+        path.strip_prefix(from).ok().map(|rest| {
+            if rest.as_os_str().is_empty() {
+                to.to_path_buf()
+            } else {
+                to.join(rest)
+            }
+        })
+    };
+    for doc in &mut app.docs {
+        if let Some(path) = doc.path.as_deref().and_then(moved_path) {
+            doc.path = Some(path);
+        }
+    }
+    app.rename_tabs(from, to);
+    for recent in &mut app.recent {
+        if let Some(path) = moved_path(&recent.path) {
+            recent.path = path;
+        }
+    }
+}
+
+fn duplicate(app: &mut App) {
+    let Some(path) = target_path(app) else {
+        app.notify("Nothing to duplicate: save the file first");
+        return;
+    };
+    let copy = duplicate_path(&path);
+    match copy_recursively(&path, &copy) {
+        Ok(()) => {
+            app.notify(format!("Duplicated to {}", app.relative(&copy)));
+            app.tree.rebuild(&app.git);
+            app.tree.select_path(&copy);
+            app.tree.ensure_visible(app.tree_list_height());
+            app.refresh_files();
+            app.refresh_git();
+        }
+        Err(err) => app.error(format!(
+            "Could not duplicate {}: {err}",
+            app.relative(&path)
+        )),
+    }
+}
+
+/// The first free path next to `path` with a counter after the name and
+/// before the extensions: `app.test.ts` gives `app+1.test.ts`, and
+/// `app+1.test.ts` gives `app+2.test.ts`. A folder keeps its whole name.
+fn duplicate_path(path: &std::path::Path) -> std::path::PathBuf {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let split_at = if path.is_dir() {
+        None
+    } else {
+        name.char_indices()
+            .skip(1)
+            .find(|(_, c)| *c == '.')
+            .map(|(index, _)| index)
+    };
+    let (stem, extension) = name.split_at(split_at.unwrap_or(name.len()));
+    let base = match stem.rsplit_once('+') {
+        Some((base, counter))
+            if !base.is_empty() && counter.parse::<usize>().is_ok_and(|n| n > 0) =>
+        {
+            base
+        }
+        _ => stem,
+    };
+    (1..)
+        .map(|counter| path.with_file_name(format!("{base}+{counter}{extension}")))
+        .find(|candidate| !candidate.exists())
+        .expect("a free name")
+}
+
+fn copy_recursively(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    if !from.is_dir() {
+        return std::fs::copy(from, to).map(|_| ());
+    }
+    std::fs::create_dir(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        copy_recursively(&entry.path(), &to.join(entry.file_name()))?;
+    }
+    Ok(())
+}
+
 fn copy_path(app: &mut App) {
     let Some(path) = target_path(app) else {
         return;
@@ -1142,11 +1336,23 @@ fn copy_path(app: &mut App) {
     app.notify(format!("Copied {relative}"));
 }
 
+fn show_path(app: &mut App) {
+    match target_path(app) {
+        Some(path) => app.notify(path.to_string_lossy().into_owned()),
+        None => app.notify("Not saved yet: no path"),
+    }
+}
+
 /// Keys handled by the panels themselves, not bound to commands: the last
 /// section of the palette.
 const BUILT_IN_KEYS: &[(&str, &str)] = &[
     ("ctrl+o 1-9", "Switch: show tab 1-9"),
-    ("ctrl+o ctrl+o", "Switch: next tab"),
+    ("ctrl+o enter", "Switch: show the next tab"),
+    (
+        "ctrl+o ctrl+o",
+        "Switch: pick the tab after it, with a preview",
+    ),
+    ("ctrl+o up down", "Switch: pick the tab before or after"),
     ("ctrl+key", "Menu: the same as the key"),
     ("ctrl+arrow", "Menu: run its arrow command again"),
     ("shift+arrows", "Editor: select"),
@@ -1481,27 +1687,7 @@ pub fn answer_prompt(app: &mut App, prompt: Prompt, answer: Option<String>) {
                 .and_then(|_| std::fs::rename(&from, &to));
             match result {
                 Ok(()) => {
-                    for doc in &mut app.docs {
-                        if let Some(path) = &doc.path
-                            && let Ok(rest) = path.strip_prefix(&from)
-                        {
-                            doc.path = Some(if rest.as_os_str().is_empty() {
-                                to.clone()
-                            } else {
-                                to.join(rest)
-                            });
-                        }
-                    }
-                    app.rename_tabs(&from, &to);
-                    for recent in &mut app.recent {
-                        if let Ok(rest) = recent.path.strip_prefix(&from) {
-                            recent.path = if rest.as_os_str().is_empty() {
-                                to.clone()
-                            } else {
-                                to.join(rest)
-                            };
-                        }
-                    }
+                    moved(app, &from, &to);
                     app.notify(format!("Renamed to {}", app.relative(&to)));
                     app.tree.rebuild(&app.git);
                     app.tree.select_path(&to);
@@ -1577,6 +1763,39 @@ pub fn answer_prompt(app: &mut App, prompt: Prompt, answer: Option<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn duplicate_names_count_up_before_the_extensions() {
+        let dir = std::env::temp_dir().join(format!("yate-duplicate-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        let name =
+            |path: std::path::PathBuf| path.file_name().unwrap().to_string_lossy().into_owned();
+        for file in ["app.test.ts", "notes", ".gitignore", "a+b.txt", "x+0.md"] {
+            std::fs::write(dir.join(file), "").unwrap();
+        }
+        assert_eq!(
+            name(duplicate_path(&dir.join("app.test.ts"))),
+            "app+1.test.ts"
+        );
+        assert_eq!(name(duplicate_path(&dir.join("notes"))), "notes+1");
+        assert_eq!(
+            name(duplicate_path(&dir.join(".gitignore"))),
+            ".gitignore+1"
+        );
+        assert_eq!(name(duplicate_path(&dir.join("a+b.txt"))), "a+b+1.txt");
+        assert_eq!(name(duplicate_path(&dir.join("x+0.md"))), "x+0+1.md");
+        assert_eq!(name(duplicate_path(&dir.join("src"))), "src+1");
+        std::fs::write(dir.join("app+1.test.ts"), "").unwrap();
+        assert_eq!(
+            name(duplicate_path(&dir.join("app.test.ts"))),
+            "app+2.test.ts"
+        );
+        assert_eq!(
+            name(duplicate_path(&dir.join("app+1.test.ts"))),
+            "app+2.test.ts"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn palette_rules_name_real_commands() {

@@ -152,7 +152,7 @@ related commands, and a letter or an arrow then runs one:
 | ------ | --------------- | ----------------------------------------------------------------- |
 | Ctrl+G | `goto.menu`     | `goto.line`, `goto.firstLine`, `goto.lastLine`, `goto.definition`, `jump.back`, `jump.forward` |
 | Ctrl+K | `bookmark.menu` | `bookmark.toggle`, `bookmark.next`, `bookmark.previous`, `picker.bookmarks`, `bookmark.clear` |
-| Ctrl+W | `view.paneMenu` | `view.splitVertical`, `view.splitHorizontal`, `view.focusPaneLeft` / `Below` / `Above` / `Right`, `view.focusNextPane`, `view.resizePane`, `view.equalPanes`, `view.closePane`, `view.closeOtherPanes`, `view.toggleScrollSync`, `tab.close`, `tab.closeOthers` |
+| Ctrl+W | `view.paneMenu` | `view.splitVertical`, `view.splitHorizontal`, `view.focusPaneLeft` / `Below` / `Above` / `Right`, `view.focusNextPane`, `view.resizePane`, `view.equalPanes`, `view.closePane`, `view.closeOtherPanes`, `view.toggleScrollSync`, `tab.next`, `tab.previous`, `tab.close`, `tab.closeOthers` |
 | Ctrl+T | `tree.menu`     | `tree.toggle`, `tree.reveal`, `tree.focus`, `tree.lock`           |
 | Ctrl+L | `edit.lineMenu` | `edit.moveLineUp`, `edit.moveLineDown`, `edit.outdent`, `edit.indent`, `edit.duplicateLine`, `edit.deleteLine` |
 

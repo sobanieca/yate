@@ -1,0 +1,21 @@
+# tree_duplicate_file
+# start: yate (project folder)
+# keys: enter down down c
+# keys: c
+# 70x14, cursor hidden
+┌──────────────────────────────────────────────────────────────────────┐
+│ PROJECT                                                              │
+│ [ ] changed                              Y A T E                     │
+│ [ ] ignored                      yet another text editor             │
+│ ▾ src •                                                              │
+│   ▸ lib                  find file                         ctrl+p    │
+│     app+1.ts        U    live grep                         ctrl+r    │
+│     app+2.ts        U    file tree                         ctrl+t    │
+│     app.ts               switch tab                        ctrl+o    │
+│   .gitignore             commands and keys                 ctrl+h    │
+│   README.md              quit                              ctrl+q    │
+│                                                                      │
+│                                                                      │
+│                                          project                     │
+│ TREE  main  Duplicated to src/app+2.ts    text  utf-8  LF  100%  1:1 │
+└──────────────────────────────────────────────────────────────────────┘

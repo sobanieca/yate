@@ -328,7 +328,7 @@ img { max-width: 100%; }
 <main id="top">
   <div class="wrap hero">
     <div class="hero-grid">
-      <div class="eyebrow"><span>yate · yet another text editor</span><span class="pill">v0.8.0 · early</span></div>
+      <div class="eyebrow"><span>yate · yet another text editor</span><span class="pill">v0.9.0 · early</span></div>
       <h1>A terminal editor between <em>nano</em> and <em>neovim</em>.</h1>
       <p class="lede">Simple to use like nano: no modes, type and the text goes in, and the keys show on screen. Ready for a whole project like neovim: a file tree, Ctrl+P, live grep, split view, go to definition and JavaScript plugins, with nothing to set up. One binary with no runtime dependencies, for quick, comfortable edits in a terminal or a tmux pane.</p>
       <p class="lede">An editor for the age of coding agents. Agents write most of the code now, but now and then you still need to open it, read it and see the bigger picture: how the files fit together, where a name is defined, what the agent changed. Walk the project in the file tree, jump with Ctrl+P, live grep and go to definition, see the changed lines in the gutter, fix a line by hand, and go back to the agent in the next tmux pane.</p>
@@ -367,12 +367,12 @@ img { max-width: 100%; }
       <div class="features">
         <article class="feature"><h3>Fuzzy file finder <span class="k" data-k="ctrl+p"></span></h3><p>Type a few letters of a path and open the file. The index respects <code>.gitignore</code> and fills in the background.</p></article>
         <article class="feature"><h3>Live grep <span class="k" data-k="ctrl+r"></span></h3><p>Results update as you type across the whole project. Press Tab to narrow the search with globs like <code>src/**/*.rs, !*.test.rs</code>, or press <kbd>g</kbd> on a folder in the tree to search only there.</p></article>
-        <article class="feature"><h3>File tree <span class="k" data-k="ctrl+t"></span></h3><p>Git status colors, checkboxes for changed files only and for ignored files, new, rename, delete and copy-path keys, find file or live grep in the selected folder, and sideways scrolling so deep names stay readable in a narrow tree.</p></article>
+        <article class="feature"><h3>File tree <span class="k" data-k="ctrl+t"></span></h3><p>Git status colors, checkboxes for changed files only and for ignored files, new, rename, duplicate, delete, copy, cut and paste (move) and copy-path keys, find file or live grep in the selected folder, and sideways scrolling so deep names stay readable in a narrow tree.</p></article>
         <article class="feature"><h3>Go to definition <span class="k" data-k="ctrl+g d"></span></h3><p>Jump to a function, class or variable in the file, through ES imports and re-exports, or across the project. On a path or an import it opens the file. No language server needed.</p></article>
         <article class="feature"><h3>Syntax highlighting</h3><p>Tree-sitter grammars for 36 languages are compiled in and parsed incrementally, so highlighting stays exact while you type.</p></article>
         <article class="feature"><h3>Command palette <span class="k" data-k="ctrl+h"></span></h3><p>Lists only what the focused panel can do right now, grouped in sections: File, Edit, Search, Go to and so on, each command with its keys. Search by section or name, bind any command to a key, or run it from a plugin.</p></article>
         <article class="feature"><h3>Few keys, Ctrl only <span class="k" data-k="ctrl+g"></span></h3><p>A handful of direct keys for what you do all the time, and six menu keys for the rest: Ctrl+G go to, Ctrl+K bookmarks, Ctrl+W panes and tabs, Ctrl+T file tree, Ctrl+L lines, Ctrl+O switch. A letter or an arrow picks the command; the menu shows when you wait. No Alt, function or Ctrl+Shift keys.</p></article>
-        <article class="feature"><h3>Tabs <span class="k" data-k="ctrl+o"></span></h3><p>Every file you open gets a tab. Click one, or press Ctrl+O and the number it shows; Ctrl+O again walks through the tabs. Switching never asks to save: unsaved changes stay in memory, and a dot marks them in the tab, the pane title and the Ctrl+O list.</p></article>
+        <article class="feature"><h3>Tabs <span class="k" data-k="ctrl+o"></span></h3><p>Every file you open gets a tab. Click one, or press Ctrl+O and the number it shows; Ctrl+O again walks through the tabs with a preview of where the cursor lands, Enter shows the picked one. Switching never asks to save: unsaved changes stay in memory, and a dot marks them in the tab, the pane title and the Ctrl+O list.</p></article>
         <article class="feature"><h3>Split view <span class="k" data-k="ctrl+w"></span></h3><p>As many panes as you need, side by side or one above the other: several files, or several places in one file with their own cursors. Panes share the space evenly until you resize one. Scroll sync moves all panes together.</p></article>
         <article class="feature"><h3>JavaScript plugins</h3><p>An embedded QuickJS engine runs the plugins you switch on in <code>yate.json</code>: register commands, bind keys, react to saves, run programs.</p></article>
         <article class="feature"><h3>Made for tmux</h3><p>Copies go to the tmux paste buffer, paste reads it, and the editor dims when the pane loses focus. No key needs Ctrl+Shift.</p></article>
@@ -545,6 +545,9 @@ cargo dist              <span class="c"># static binary in dist/yate</span></pre
                 <tr><td class="keys"><span class="k" data-k="ctrl+n"></span></td><td>New file or folder (end the name with <code>/</code> for a folder)</td></tr>
                 <tr><td class="keys"><span class="k" data-k="r"></span></td><td>Rename</td></tr>
                 <tr><td class="keys"><span class="k" data-k="d"></span></td><td>Delete (asks first)</td></tr>
+                <tr><td class="keys"><span class="k" data-k="c"></span></td><td>Duplicate the file or folder next to it: <code>app.test.ts</code> → <code>app+1.test.ts</code>, then <code>app+2.test.ts</code></td></tr>
+                <tr><td class="keys"><span class="k" data-k="ctrl+c|ctrl+x"></span></td><td>Copy or cut the file or folder</td></tr>
+                <tr><td class="keys"><span class="k" data-k="ctrl+v"></span></td><td>Paste it into the selected folder (a file's own folder): a copy, or the cut one moves there, and its open tabs follow. A name already there gets a counter (<code>app+1.ts</code>)</td></tr>
                 <tr><td class="keys"><span class="k" data-k="y"></span></td><td>Copy the relative path</td></tr>
                 <tr><td class="keys"><span class="k" data-k="f"></span></td><td>Find file in the selected folder</td></tr>
                 <tr><td class="keys"><span class="k" data-k="g"></span></td><td>Live grep in the selected folder</td></tr>
@@ -562,8 +565,8 @@ cargo dist              <span class="c"># static binary in dist/yate</span></pre
             <p>The bar is a form, so it has no keys of its own to remember: a click on a checkbox or a button does the same as Space, and typing while a checkbox has the focus goes back to the find text.</p>
             <h2>Files, jumps and bookmarks</h2>
             <ul class="plain">
-              <li><b>Tabs.</b> Every file you open gets a tab above the editor, right of the current one. Click a tab to show its file, click its <kbd>×</kbd> (or middle-click the tab) to close it, or use <span class="k" data-k="ctrl+w x"></span>; <span class="k" data-k="ctrl+w t"></span> closes the tabs no pane shows. Closing the current tab shows the one next to it. Showing another file never asks to save: a file with unsaved changes stays in memory, and a <kbd>●</kbd> marks it in its tab, in the title row of every pane of a split that shows it, in the status line and in the Ctrl+O list. Closing the tab of such a file asks first with the buttons <b>Save</b>, <b>Discard</b> and <b>Cancel</b>: <span class="k" data-k="left|right"></span> and <span class="k" data-k="enter"></span> choose one, the first letter of a button presses it, Esc stays. <span class="k" data-k="ctrl+w t"></span> keeps the tabs with unsaved changes. A file opens again where the cursor was. <span class="k" data-k="ctrl+g left"></span> and <span class="k" data-k="ctrl+p"></span> (the files you had last are on top) get you back too.</li>
-              <li><b>Ctrl+O.</b> <span class="k" data-k="ctrl+o"></span> waits for a digit: <kbd>1</kbd>-<kbd>9</kbd> show the tabs from the left, and the tabs show their digits while it waits. Wait a moment (<code>keyHintDelay</code>, 500 ms) and the numbered targets pop up too. Pressing <span class="k" data-k="ctrl+o"></span> again shows the next tab. Esc cancels; any other key leaves the switcher and does its usual job.</li>
+              <li><b>Tabs.</b> Every file you open gets a tab above the editor, right of the current one. Click a tab to show its file, click its <kbd>×</kbd> (or middle-click the tab) to close it, or use <span class="k" data-k="ctrl+w x"></span>; <span class="k" data-k="ctrl+w n"></span> and <span class="k" data-k="ctrl+w p"></span> show the next and previous tab (a tab another pane shows focuses that pane); <span class="k" data-k="ctrl+w t"></span> closes the tabs no pane shows. Closing the current tab shows the one next to it. Showing another file never asks to save: a file with unsaved changes stays in memory, and a <kbd>●</kbd> marks it in its tab, in the title row of every pane of a split that shows it, in the status line and in the Ctrl+O list. Closing the tab of such a file asks first with the buttons <b>Save</b>, <b>Discard</b> and <b>Cancel</b>: <span class="k" data-k="left|right"></span> and <span class="k" data-k="enter"></span> choose one, the first letter of a button presses it, Esc stays. <span class="k" data-k="ctrl+w t"></span> keeps the tabs with unsaved changes. A file opens again where the cursor was. <span class="k" data-k="ctrl+g left"></span> and <span class="k" data-k="ctrl+p"></span> (the files you had last are on top) get you back too.</li>
+              <li><b>Ctrl+O.</b> <span class="k" data-k="ctrl+o"></span> waits for a digit: <kbd>1</kbd>-<kbd>9</kbd> show the tabs from the left, and the tabs show their digits while it waits. Wait a moment (<code>keyHintDelay</code>, 500 ms) and the numbered targets pop up too. <span class="k" data-k="enter"></span> shows the picked tab, the next one at first, so <span class="k" data-k="ctrl+o enter"></span> goes to the next tab. Pressing <span class="k" data-k="ctrl+o"></span> again (or <span class="k" data-k="down"></span>, <span class="k" data-k="up"></span> back) picks the one after and pops the list up at once, with a preview beside it: the lines around where the cursor will land, the cursor line highlighted and its path and line number on top. In a split, a tab that another pane shows focuses that pane instead of opening it twice. Esc cancels; any other key leaves the switcher and does its usual job.</li>
               <li><b>Split view.</b> <span class="k" data-k="ctrl+w"></span> pops up the panes menu: <kbd>v</kbd> splits the focused pane vertically (two panes side by side), <kbd>s</kbd> horizontally (one above the other). Split again for more panes, in any mix. Panes split the same way share the space evenly. <kbd>r</kbd> resizes the focused pane: type the columns to add, like <code>10</code> or <code>-10</code>, the rows for stacked panes, or both as <code>columns,rows</code> (<code>10,-2</code>); the pane next to it gives or takes them. <kbd>=</kbd> makes all panes equal again, <kbd>c</kbd> closes the focused pane and <kbd>o</kbd> closes all the others. Each pane has its own file, cursor and scroll, so one file can show several places at once. <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> or the arrows move to the pane on the left, below, above and on the right (the one level with the cursor), <kbd>w</kbd> to the next pane (<span class="k" data-k="ctrl+w ctrl+w"></span>), a click to any pane. <kbd>y</kbd> turns scroll sync on: scrolling one pane scrolls the others by the same number of lines, handy to read two versions side by side. When the terminal gets too small for the panes, only the focused one is shown.</li>
               <li><b>Go to.</b> <span class="k" data-k="ctrl+g"></span> pops up a menu: <kbd>l</kbd> asks for a line number, <kbd>↑</kbd> and <kbd>↓</kbd> go to the first and the last line, <kbd>d</kbd> goes to the definition, <kbd>←</kbd> and <kbd>→</kbd> walk the jump list. Esc closes the menu.</li>
               <li><b>Go to definition.</b> <span class="k" data-k="ctrl+g d"></span> or Ctrl+click. On a name, yate finds its definition with tree-sitter: in the same file (the innermost scope wins), in the module an ES <code>import</code> points to (following re-exports and <code>export *</code>), or anywhere in the project; several matches open a picker. On a definition it lists the other definitions with that name. On a string, an import or a <code>path:line:col</code> it opens the file. Imports resolve like Node and TypeScript: extensions, <code>index</code> files, <code>tsconfig.json</code>/<code>jsconfig.json</code> <code>paths</code> and <code>baseUrl</code>, <code>package.json</code> <code>imports</code> and <code>exports</code>, <code>node_modules</code> and <code>@types</code>. Definitions are found in JavaScript, TypeScript, Rust, Go, Python, C, C++, Java, C#, Lua, Ruby, PHP, Elixir, Dart, Gleam and Swift; in other languages the name opens live grep.</li>
@@ -888,15 +891,15 @@ yate.<span class="fn">on</span>(<span class="s">"beforeSave"</span>, () <span cl
     return split([["blue", group.padEnd(11)], ["fg", label]], [["d5", key + " "]], IW - 2, "fd");
   }
   function paletteScreen() {
-    return pickerScreen("Commands (editor)", "43/43", "", "", [
+    return pickerScreen("Commands (editor)", "44/44", "", "", [
       paletteItem("File", "Save", "ctrl+s"),
       paletteItem("", "New file…", "ctrl+n"),
       paletteItem("", "Rename…", ""),
       paletteItem("", "Delete…", ""),
+      paletteItem("", "Duplicate", ""),
       paletteItem("", "Copy relative path", ""),
       paletteItem("", "Reload from disk", ""),
       paletteItem("Edit", "Undo", "ctrl+z"),
-      paletteItem("", "Redo", "ctrl+y"),
     ]);
   }
 
@@ -927,10 +930,10 @@ yate.<span class="fn">on</span>(<span class="s">"beforeSave"</span>, () <span cl
     ["ctrl+s", "Save file", "Global", "file.save"],
     ["ctrl+n", "New file", "Global", "file.new"],
     ["ctrl+q", "Quit", "Global", "app.quit"],
-    ["ctrl+o", "Switch: then 1-9 a tab; again: next tab", "Global", "switch.next"],
+    ["ctrl+o", "Switch: then 1-9 a tab, or Enter the next one; again: pick the one after, with a preview", "Global", "switch.next"],
     ["ctrl+g", "Go to menu: line, first or last line, definition, back, forward", "Global", "goto.menu"],
     ["ctrl+k", "Bookmarks menu: toggle, next, previous, list, clear", "Global", "bookmark.menu"],
-    ["ctrl+w", "Panes and tabs menu: split, focus, resize, close, scroll sync, close tabs", "Global", "view.paneMenu"],
+    ["ctrl+w", "Panes and tabs menu: split, focus, resize, close, scroll sync, next / previous tab, close tabs", "Global", "view.paneMenu"],
     ["ctrl+t", "File tree menu: toggle, reveal, focus, lock", "Global", "tree.menu"],
     ["ctrl+l", "Lines menu: move, indent, duplicate, delete", "Editor", "edit.lineMenu"],
     ["ctrl+z", "Undo", "Editor", "edit.undo"],
@@ -948,7 +951,9 @@ yate.<span class="fn">on</span>(<span class="s">"beforeSave"</span>, () <span cl
     ["ctrl+home|ctrl+end", "File start / end", "Editor", ""],
     ["shift+left", "Extend the selection with any motion", "Editor", ""],
     ["1|2|9", "Tab 1 to 9, from the left", "Switch", ""],
-    ["ctrl+o", "Next tab", "Switch", "switch.next"],
+    ["ctrl+o|down", "Pick the next tab (preview of where the cursor lands)", "Switch", "switch.next"],
+    ["up", "Pick the previous tab", "Switch", ""],
+    ["enter", "Show the picked tab", "Switch", ""],
     ["esc", "Cancel", "Switch", ""],
     ["ctrl+g l", "Go to line", "Menu", "goto.line"],
     ["ctrl+g up", "Go to the first line", "Menu", "goto.firstLine"],
@@ -973,6 +978,8 @@ yate.<span class="fn">on</span>(<span class="s">"beforeSave"</span>, () <span cl
     ["ctrl+w c", "Close the pane", "Menu", "view.closePane"],
     ["ctrl+w o", "Close the other panes", "Menu", "view.closeOtherPanes"],
     ["ctrl+w y", "Scroll all panes together (sync on / off)", "Menu", "view.toggleScrollSync"],
+    ["ctrl+w n", "Next tab", "Menu", "tab.next"],
+    ["ctrl+w p", "Previous tab", "Menu", "tab.previous"],
     ["ctrl+w x", "Close the tab", "Menu", "tab.close"],
     ["ctrl+w t", "Close the tabs not on screen, except unsaved ones", "Menu", "tab.closeOthers"],
     ["ctrl+t t", "File tree: toggle (Ctrl+T Ctrl+T)", "Menu", "tree.toggle"],
@@ -1002,11 +1009,16 @@ yate.<span class="fn">on</span>(<span class="s">"beforeSave"</span>, () <span cl
     ["enter|space", "Open file, toggle folder", "Tree", ""],
     ["r", "Rename", "Tree", "file.rename"],
     ["d", "Delete", "Tree", "file.delete"],
+    ["c", "Duplicate next to it (name+1.ext)", "Tree", "file.duplicate"],
+    ["ctrl+c", "Copy the file or folder", "Tree", "file.copy"],
+    ["ctrl+x", "Cut the file or folder (paste moves it)", "Tree", "file.cut"],
+    ["ctrl+v", "Paste into the selected folder", "Tree", "file.paste"],
     ["y", "Copy relative path", "Tree", "file.copyPath"],
     ["f", "Find file in the selected folder", "Tree", "picker.filesInFolder"],
     ["g", "Live grep in the selected folder", "Tree", "picker.grepInFolder"],
     ["up", "From the first file: to the checkboxes [ ] changed and [ ] ignored; left / right move, down goes back", "Tree", ""],
     ["space|enter", "On a checkbox: tick it (a click does too)", "Tree", ""],
+    ["", "Show the full path of the current file (or the tree selection)", "Palette", "file.showPath"],
     ["", "Show / hide git-ignored files", "Palette", "tree.toggleIgnored"],
     ["", "Show only changed files", "Palette", "tree.toggleChanged"],
     ["shift+r", "Refresh", "Tree", "tree.refresh"],

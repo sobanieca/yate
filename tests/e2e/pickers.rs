@@ -226,7 +226,11 @@ fn on_a_narrow_screen_palette_rows_wrap_and_keep_their_keys() {
         e.keys("down");
     }
     e.snapshot("pickers_command_palette_narrow_scrolled");
-    e.keys("esc ctrl+h").click(10, 13);
+    e.keys("esc ctrl+h");
+    let lock_row = (0..24)
+        .find(|y| e.screen().line(*y).contains("Lock / unlock"))
+        .unwrap();
+    e.click(10, lock_row);
     assert!(e.app().tree.locked);
 }
 

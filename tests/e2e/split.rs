@@ -295,3 +295,39 @@ fn deleting_a_file_closes_its_panes() {
     assert!(!e.app().panes.is_split());
     assert_eq!(e.app().doc().name(), "untitled");
 }
+
+#[test]
+fn ctrl_o_focuses_the_pane_that_already_shows_the_tab() {
+    let mut e = project();
+    open(&mut e, "two.txt");
+    e.keys("ctrl+w v");
+    open(&mut e, "three.txt");
+    let right = e.app().panes.focused;
+    e.keys("ctrl+w h");
+    assert_ne!(e.app().panes.focused, right);
+    let tab = e
+        .app()
+        .tabs
+        .iter()
+        .position(|t| t.ends_with("three.txt"))
+        .unwrap()
+        + 1;
+    e.keys(&format!("ctrl+o {tab}"));
+    assert_eq!(e.app().panes.focused, right);
+    assert_eq!(e.app().doc().name(), "three.txt");
+    let names: Vec<String> = e.app().docs.iter().map(|d| d.name()).collect();
+    assert_eq!(names.iter().filter(|n| *n == "three.txt").count(), 1);
+}
+
+#[test]
+fn ctrl_w_n_and_p_show_the_next_and_previous_tab() {
+    let mut e = project();
+    open(&mut e, "two.txt");
+    open(&mut e, "three.txt");
+    e.keys("ctrl+w p");
+    assert_eq!(e.app().doc().name(), "two.txt");
+    e.keys("ctrl+w ctrl+p");
+    assert_eq!(e.app().doc().name(), "one.txt");
+    e.keys("ctrl+w n");
+    assert_eq!(e.app().doc().name(), "two.txt");
+}

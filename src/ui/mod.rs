@@ -370,7 +370,8 @@ fn status_hints(app: &App) -> Vec<String> {
     }
     if app.switcher.is_some() {
         hints.push(Some("esc cancel".to_string()));
-        hints.push(hint("switch.next", "next tab"));
+        hints.push(hint("switch.next", "next"));
+        hints.push(Some("enter show".to_string()));
         hints.push(Some("1-9 tab".to_string()));
         return hints.into_iter().flatten().collect();
     }
@@ -416,16 +417,44 @@ fn fit_hint(hints: &[String], width: usize) -> String {
     String::new()
 }
 
-/// The numbered targets of Ctrl+O, after `keyHintDelay`.
+/// The numbered targets of Ctrl+O, after `keyHintDelay` or once the pick
+/// moves, and beside them a preview of the lines around where the cursor
+/// lands in the picked one when there is room.
 fn render_switcher(app: &App, surface: &mut Surface, layout: &Layout) {
     let targets = app.switch_targets().into_iter().enumerate();
     let rows: Vec<(String, String)> = targets
         .map(|(i, target)| ((i + 1).to_string(), target))
         .collect();
-    let current = app.switch_target_focused();
-    let area = key_popup_area(layout, &rows);
-    render_key_popup(surface, &app.theme, area, "Switch to", &rows, current);
+    let picked = app.switcher.as_ref().map(|s| s.picked);
+    let mut list = key_popup_area(layout, &rows);
+    let screen_w = layout.status.w;
+    let room = screen_w.saturating_sub(list.w + 2);
+    let preview = app.preview.as_ref().filter(|p| p.landing.is_some());
+    let Some(preview) = preview.filter(|_| room >= SWITCH_PREVIEW_MIN_WIDTH) else {
+        render_key_popup(surface, &app.theme, list, "Switch to", &rows, picked);
+        return;
+    };
+    let width = room.min(SWITCH_PREVIEW_MAX_WIDTH);
+    let height = list
+        .h
+        .max(SWITCH_PREVIEW_HEIGHT)
+        .min(layout.status.y.saturating_sub(list.y));
+    list.x = screen_w.saturating_sub(list.w + width) / 2;
+    let area = Rect::new(list.x + list.w, list.y, width, height);
+    render_key_popup(surface, &app.theme, list, "Switch to", &rows, picked);
+    let landing = preview.landing.unwrap_or(0);
+    let shown = picker_view::PreviewLines {
+        title: format!("{}:{}", app.relative(&preview.path), landing + 1),
+        first: landing.saturating_sub(height.saturating_sub(2) as usize / 2),
+        target: Some(landing),
+        matched: None,
+    };
+    picker_view::render_file_preview(app, surface, area, preview, &shown);
 }
+
+const SWITCH_PREVIEW_MIN_WIDTH: u16 = 30;
+const SWITCH_PREVIEW_MAX_WIDTH: u16 = 80;
+const SWITCH_PREVIEW_HEIGHT: u16 = 9;
 
 /// The rows of a menu: the keys of each item and its label.
 fn menu_rows(spec: &MenuSpec) -> Vec<(String, String)> {

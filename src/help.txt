@@ -37,6 +37,7 @@ Keys (Ctrl keys only, no modes; ctrl+h in yate lists the commands with their key
   ctrl+left / right     10 characters (jumpChars)  ctrl+up / down  5 lines (jumpLines)
   ctrl+click            go to definition, or to the file of the path under the cursor
   "Insert emoji" in the command palette picks an emoji by name
+  "Show full path" in the command palette shows where the current file is on disk
 
 Menus: a key, then the key of a command.
   ctrl+g  go to         l line, up the first line, down the last line, d the
@@ -48,13 +49,16 @@ Menus: a key, then the key of a command.
                         arrows focus the pane on that side, w next pane, r resize (type
                         columns,rows to add: 10, -10 or 10,-2), = equal sizes, c close
                         the pane, o close the others, y scroll all panes together,
-                        x close the tab, t close the tabs not on screen (not the
+                        n / p next / previous tab, x close the tab, t close the tabs not on screen (not the
                         unsaved ones); left of the leftmost pane is the file tree,
                         and right from the tree is the editor
   ctrl+t  file tree     t toggle, r reveal file, f focus, l lock following the file
   ctrl+l  lines         up / down move, left / right outdent / indent, d duplicate,
                         k delete
-  ctrl+o  switch        1-9 the tabs; ctrl+o again: next tab
+  ctrl+o  switch        1-9 the tabs, enter the picked one (the next tab at
+                        first); ctrl+o again or down / up: pick another, with
+                        a preview of the lines where the cursor lands. A tab
+                        another pane shows focuses that pane
 
 The second key works with ctrl still held (ctrl+w ctrl+v), except ctrl+c, which closes the
 menu like esc. The key of a menu twice runs its usual command: ctrl+t ctrl+t toggles the
@@ -76,9 +80,11 @@ and so does quitting (Save and quit, Quit or Cancel); "Save all" is in the palet
 opens again where the cursor was, and ctrl+p lists the files you had last on top.
 
 File tree: enter open, left/right fold, f find file in the folder, g live grep in the
-           folder, ctrl+n new, r rename, d delete, y copy path, shift+r refresh,
-           [ narrower, ] wider (or drag the right edge; "treeWidth" in options keeps a
-           width), esc editor. Above the files: [ ] changed (only changed files) and
+           folder, ctrl+n new, r rename, d delete, c duplicate (name+1.ext),
+           ctrl+c / ctrl+x copy / cut, ctrl+v paste into the selected folder
+           (moves a cut file), y copy path, shift+r refresh, [ narrower, ] wider
+           (or drag the right edge; "treeWidth" in options keeps a width), esc
+           editor. Above the files: [ ] changed (only changed files) and
            [ ] ignored (git-ignored files too); up from the first file reaches them,
            left / right move, space or enter ticks, down goes back to the files.
 

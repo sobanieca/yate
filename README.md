@@ -14,7 +14,7 @@ lines in the gutter, fix a line by hand, and go back to the agent in the next tm
 
 Website and manual: https://adam.sobaniec.com/yate/
 
-> **Status:** version 0.8.0, an early release. Keys, options and the plugin API may still
+> **Status:** version 0.9.0, an early release. Keys, options and the plugin API may still
 > change between versions.
 
 ## Features
@@ -115,6 +115,8 @@ Ctrl+H inside yate lists the commands with their keys and runs the one you pick.
 | Tab in Ctrl+P / Ctrl+R        | Glob filter: `*.ts, src/**, !*.test.ts` (`!` excludes)       |
 | Up in Ctrl+P / Ctrl+R         | The last search again, before typing                         |
 | `f` / `g` in the tree         | Find file / live grep in the selected folder                 |
+| `c` in the tree               | Duplicate the file or folder next to it (`name+1.ext`)       |
+| Ctrl+C / X / V in the tree    | Copy / cut a file or folder, paste it into the selected folder (moves a cut one) |
 | Ctrl+S, Ctrl+N, Ctrl+Q        | Save, new file, quit                                         |
 | Ctrl+F                        | Find in file; Enter, ↓ / ↑ next / previous match             |
 | Tab in the find bar           | Next field: `[ ] Aa` case, `[ ] .*` regex, `[ ] replace`; ← → move along a row, Space or Enter ticks a checkbox or presses Replace / Replace all |
@@ -133,15 +135,15 @@ Six keys open a menu; the second key picks the command:
 | ------------------- | ------------------------------------------------------------------------ |
 | Ctrl+G go to        | `l` line, ↑ first line, ↓ last line, `d` definition or file under the cursor, ← back, → forward |
 | Ctrl+K bookmarks    | `t` toggle, ↓ next, ↑ previous, `l` list, `c` clear in this file         |
-| Ctrl+W panes, tabs  | `v` split side by side, `s` split stacked, `h` `j` `k` `l` or arrows focus the pane on that side, `w` next pane, `r` resize, `=` equal sizes, `c` close, `o` close the others, `y` scroll sync, `x` close the tab, `t` close the tabs not on screen (keeps unsaved ones); ← from the leftmost pane focuses the file tree, → from the tree the editor |
+| Ctrl+W panes, tabs  | `v` split side by side, `s` split stacked, `h` `j` `k` `l` or arrows focus the pane on that side, `w` next pane, `r` resize, `=` equal sizes, `c` close, `o` close the others, `y` scroll sync, `n` / `p` next / previous tab, `x` close the tab, `t` close the tabs not on screen (keeps unsaved ones); ← from the leftmost pane focuses the file tree, → from the tree the editor |
 | Ctrl+T file tree    | `t` toggle, `r` reveal current file, `f` focus, `l` lock                 |
 | Ctrl+L lines        | ↑ ↓ move, ← → outdent / indent, `d` duplicate, `k` delete                |
-| Ctrl+O switch       | `1`-`9` the tabs; Ctrl+O again: the next tab                             |
+| Ctrl+O switch       | `1`-`9` the tabs, Enter the picked one (the next tab at first); Ctrl+O again or ↓ ↑: pick another, with a preview of the lines where the cursor lands. A tab another pane shows focuses that pane |
 
 - The second key works with Ctrl still held: Ctrl+W Ctrl+V is Ctrl+W V. Only Ctrl+C differs:
   it closes the menu, like Esc.
 - The key of a menu twice runs its usual command: Ctrl+T Ctrl+T toggles the tree, Ctrl+W
-  Ctrl+W focuses the next pane, Ctrl+O Ctrl+O shows the next tab.
+  Ctrl+W focuses the next pane.
 - The arrow commands repeat: right after one, Ctrl and an arrow run it again without the
   menu (Ctrl+G ←, then Ctrl+← Ctrl+← goes back twice more). Any other key, or a pause of a
   second and a half, ends that.
@@ -154,7 +156,8 @@ View, File tree, Plugins and yate; with the file tree focused the commands for t
 file or folder, the tree, search and yate; and last Keys, the keys that are not commands.
 Commands with nothing to work on are left out (the pane commands without a split, "Find
 next" without a search, bookmark navigation without bookmarks). Typing filters by section
-and name ("tree toggle"). `yate.json` can give any command a key of its own.
+and name ("tree toggle"). `yate.json` can give any command a key of its own. "Show full
+path" shows where the current file (or the tree selection) is on disk.
 
 Every default key is Ctrl and a letter, so it works in every terminal, through tmux and in
 Termux: no Alt keys (terminals and window managers take many of them), no Ctrl+Shift (sent

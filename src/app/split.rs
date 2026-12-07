@@ -11,10 +11,12 @@
 //! except for its tab and its path and cursor in the recent files; a file
 //! with unsaved changes stays in memory until it is saved or its tab closes.
 //!
-//! Ctrl+O arms the switcher: a digit then shows a tab (1-9), and every
-//! further Ctrl+O shows the next tab. The tabs show
-//! their numbers while it is armed, and the numbered targets pop up after
-//! `keyHintDelay` milliseconds.
+//! Ctrl+O arms the switcher with the next tab picked: a digit then shows a
+//! tab (1-9), every further Ctrl+O (or an arrow) picks the next one and
+//! Enter shows the picked tab. The tabs show their numbers while it is
+//! armed; the numbered targets pop up after `keyHintDelay` milliseconds,
+//! or at once when the pick moves, with a preview of the lines around
+//! where the cursor will land.
 
 use super::panes::{self, Direction, Side};
 use super::{App, Focus, Overlay, Prompt, PromptKind, gutter_width};
@@ -30,6 +32,17 @@ pub struct Switcher {
     /// The tabs when the switcher was armed, so their numbers stay while
     /// it is used.
     pub files: Vec<PathBuf>,
+    /// The tab Enter shows.
+    pub picked: usize,
+    /// Whether the pick moved, which shows the popup without waiting.
+    pub moved: bool,
+}
+
+/// Where the cursor lands in a file the switcher shows: its text and the
+/// line of the cursor.
+pub struct Landing {
+    pub text: String,
+    pub line: usize,
 }
 
 pub const MAX_SWITCH_TARGETS: usize = 9;
@@ -352,21 +365,81 @@ impl App {
             .min(lines.saturating_sub(1));
     }
 
-    pub fn start_switcher(&mut self) {
+    /// Arms the switcher with the tab `step` away from the current one
+    /// picked.
+    pub fn start_switcher(&mut self, step: isize) {
         if self.tabs.is_empty() {
             self.notify("No tabs: open a file with ctrl+p or the file tree");
             return;
         }
+        let files: Vec<PathBuf> = self.tabs.iter().take(MAX_SWITCH_TARGETS).cloned().collect();
+        let current = self
+            .doc()
+            .path
+            .as_ref()
+            .and_then(|path| files.iter().position(|file| file == path));
+        let count = files.len() as isize;
+        let picked = current.map_or(0, |index| {
+            (index as isize + step).rem_euclid(count) as usize
+        });
         self.switcher = Some(Switcher {
             started: Instant::now(),
-            files: self.tabs.iter().take(MAX_SWITCH_TARGETS).cloned().collect(),
+            files,
+            picked,
+            moved: false,
         });
     }
 
     pub fn switcher_visible(&self) -> bool {
         self.switcher.as_ref().is_some_and(|s| {
-            s.started.elapsed() >= Duration::from_millis(self.options.key_hint_delay)
+            s.moved || s.started.elapsed() >= Duration::from_millis(self.options.key_hint_delay)
         })
+    }
+
+    fn move_pick(&mut self, delta: isize) {
+        if let Some(switcher) = &mut self.switcher {
+            let count = switcher.files.len() as isize;
+            switcher.picked = (switcher.picked as isize + delta).rem_euclid(count) as usize;
+            switcher.moved = true;
+        }
+    }
+
+    /// The file the switcher has picked.
+    pub fn switch_pick(&self) -> Option<&Path> {
+        let switcher = self.switcher.as_ref()?;
+        switcher.files.get(switcher.picked).map(PathBuf::as_path)
+    }
+
+    /// Where showing `path` puts the cursor: where it is in the focused
+    /// pane, in another pane that shows the file (which gets the focus),
+    /// in a document with unsaved changes, or where it was last.
+    pub fn landing(&self, path: &Path) -> Landing {
+        let in_doc = |doc: &Document, cursor: usize| Landing {
+            text: doc.rope.to_string(),
+            line: doc.rope.char_to_line(cursor.min(doc.rope.len_chars())),
+        };
+        let doc_of = |id: usize| self.docs.iter().find(|d| d.id == id);
+        let shows = |doc: &&Document| doc.path.as_deref() == Some(path);
+        if shows(&self.doc()) {
+            return in_doc(self.doc(), self.doc().selection.head);
+        }
+        for pane in self.panes.others() {
+            if let Some(doc) = doc_of(pane.doc_id).filter(shows) {
+                return in_doc(doc, pane.selection.head);
+            }
+        }
+        if let Some(doc) = self.docs.iter().find(shows) {
+            return in_doc(doc, doc.selection.head);
+        }
+        let text = super::commands::preview_text(path);
+        let cursor = self
+            .recent
+            .iter()
+            .find(|recent| recent.path == path)
+            .map_or(0, |recent| recent.cursor);
+        let rope = ropey::Rope::from_str(&text);
+        let line = rope.char_to_line(cursor.min(rope.len_chars()));
+        Landing { text, line }
     }
 
     /// Whether the popup of the open menu is on screen: like the switcher,
@@ -404,40 +477,36 @@ impl App {
             .collect()
     }
 
-    /// The switcher target of the focused pane.
-    pub fn switch_target_focused(&self) -> Option<usize> {
-        if self.focus == Focus::Tree {
-            return None;
-        }
-        let path = self.doc().path.as_ref()?;
-        let files = &self.switcher.as_ref()?.files;
-        files.iter().position(|file| file == path)
-    }
-
     /// Keys while the switcher is armed. Returns false when the key leaves
     /// the switcher and should be handled as usual.
     pub(super) fn switcher_key(&mut self, key: KeyEvent, command: Option<&str>) -> bool {
-        match command {
-            Some("switch.next") => {
-                self.step_tab(1);
-                return true;
-            }
-            Some("switch.previous") => {
-                self.step_tab(-1);
-                return true;
-            }
-            _ => {}
-        }
-        let files = self.switcher.take().map(|s| s.files).unwrap_or_default();
         let modified = key
             .modifiers
             .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
+        let step = match (command, key.code) {
+            (Some("switch.next"), _) => Some(1),
+            (Some("switch.previous"), _) => Some(-1),
+            (_, KeyCode::Down) if !modified => Some(1),
+            (_, KeyCode::Up) if !modified => Some(-1),
+            _ => None,
+        };
+        if let Some(step) = step {
+            self.move_pick(step);
+            return true;
+        }
+        let Some(switcher) = self.switcher.take() else {
+            return false;
+        };
         match key.code {
             KeyCode::Char(digit @ '1'..='9') if !modified => {
-                self.switch_to(digit as usize - '0' as usize, &files);
+                self.switch_to(digit as usize - '0' as usize, &switcher.files);
                 true
             }
-            KeyCode::Esc | KeyCode::Enter => true,
+            KeyCode::Enter => {
+                self.switch_to(switcher.picked + 1, &switcher.files);
+                true
+            }
+            KeyCode::Esc => true,
             _ => false,
         }
     }

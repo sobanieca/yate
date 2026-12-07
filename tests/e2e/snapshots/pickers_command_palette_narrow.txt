@@ -5,13 +5,17 @@
 ┌────────────────────────────┐
 │ PROJECT              READM │
 │ [ ] changed          1  Cal│
-│╭─ Commands (tree)  44/44 ─╮│
+│╭─ Commands (tree)  50/50 ─╮│
 ││ ❯                        ││
 ││──────────────────────────││
 ││▌ New file…        ctrl+n ││
 ││  Rename…               r ││
 ││  Delete…               d ││
+││  Duplicate             c ││
+││  Copy             ctrl+c ││
+││  Cut (to move)    ctrl+x ││
 ││  Copy relative path    y ││
+││  Show full path          ││
 ││  Toggle         ctrl+t t ││
 ││  Reveal current file     ││
 ││                 ctrl+t r ││
@@ -19,10 +23,6 @@
 ││  following the current   ││
 ││  file           ctrl+t l ││
 ││  Show / hide             ││
-││  git-ignored files       ││
-││  Show only changed       ││
-││  files                   ││
-││  Refresh         shift+r ││
 │╰──────────────────────────╯│
 │                            │
 │                            │

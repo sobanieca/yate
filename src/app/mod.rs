@@ -370,6 +370,8 @@ pub struct Preview {
     pub path: PathBuf,
     pub lines: Vec<String>,
     pub styles: Vec<Vec<Option<Style>>>,
+    /// The line where the cursor lands, for the switcher.
+    pub landing: Option<usize>,
 }
 
 #[derive(Default, Clone)]
@@ -400,6 +402,14 @@ pub struct Recent {
     pub path: PathBuf,
     cursor: usize,
     view: ViewState,
+}
+
+/// A file or folder copied or cut in the file tree: paste copies it, or
+/// moves it when it was cut.
+#[derive(Clone, Debug)]
+pub struct FileClipboard {
+    pub path: PathBuf,
+    pub cut: bool,
 }
 
 pub struct App {
@@ -441,6 +451,8 @@ pub struct App {
     /// Commands registered by plugins: id and title.
     pub plugin_commands: Vec<(String, String)>,
     pub clipboard: Clipboard,
+    /// The file or folder copied or cut in the tree, for paste.
+    pub file_clipboard: Option<FileClipboard>,
     pub bookmarks: Bookmarks,
     jumps: Vec<Location>,
     jump_index: usize,
@@ -508,6 +520,7 @@ impl App {
             plugins: None,
             plugin_commands: Vec::new(),
             clipboard,
+            file_clipboard: None,
             bookmarks,
             jumps: Vec::new(),
             jump_index: 0,

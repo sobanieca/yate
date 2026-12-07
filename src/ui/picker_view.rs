@@ -3,7 +3,7 @@
 
 use super::surface::{Rect, Style, Surface};
 use super::theme::Theme;
-use crate::app::{App, Overlay};
+use crate::app::{App, Overlay, Preview};
 use crate::picker::{Picker, PickerItem, PickerKind};
 use crate::text;
 use unicode_segmentation::UnicodeSegmentation;
@@ -463,21 +463,50 @@ fn render_preview(app: &App, surface: &mut Surface, area: Rect) {
         );
         return;
     };
-    let title = app.relative(&preview.path);
+    let item = picker.selected_item();
+    let target = item.and_then(|i| i.line);
+    let first = target
+        .map(|t| t.saturating_sub(area.h.saturating_sub(2) as usize / 3))
+        .unwrap_or(0);
+    let shown = PreviewLines {
+        title: app.relative(&preview.path),
+        first,
+        target,
+        matched: item.and_then(|i| i.detail_match),
+    };
+    render_file_preview(app, surface, area, preview, &shown);
+}
+
+/// What a preview shows of its file: the first line on top, the target
+/// line highlighted and a match in it.
+pub struct PreviewLines {
+    pub title: String,
+    pub first: usize,
+    pub target: Option<usize>,
+    pub matched: Option<(usize, usize)>,
+}
+
+/// A bordered, syntax-highlighted part of a file with line numbers.
+pub fn render_file_preview(
+    app: &App,
+    surface: &mut Surface,
+    area: Rect,
+    preview: &Preview,
+    shown: &PreviewLines,
+) {
+    let t = &app.theme;
+    surface.fill(area, Style::new().fg(t.fg).bg(t.bg_dark));
     surface.border(
         area,
         Style::new().fg(t.fg_gutter).bg(t.bg_dark),
         Some(&text::truncate_left(
-            &title,
+            &shown.title,
             area.w.saturating_sub(6) as usize,
         )),
     );
     let inner = area.inner(1);
-    let item = picker.selected_item();
-    let target = item.and_then(|i| i.line);
-    let first = target
-        .map(|t| t.saturating_sub(inner.h as usize / 3))
-        .unwrap_or(0);
+    let first = shown.first;
+    let target = shown.target;
     let tab_size = app.options.tab_size;
     let number_width = (first + inner.h as usize).to_string().len();
     for (row, line_index) in (first..preview.lines.len())
@@ -512,7 +541,7 @@ fn render_preview(app: &App, surface: &mut Surface, area: Rect) {
                 });
             }
             if is_target
-                && let Some((s, e)) = item.and_then(|i| i.detail_match)
+                && let Some((s, e)) = shown.matched
                 && byte >= s
                 && byte < e
             {

@@ -1,0 +1,28 @@
+# keys_switcher_preview
+# start: yate long.txt
+# keys: ctrl+g l
+# type: "40"
+# keys: enter
+# keys: ctrl+p
+# type: "short"
+# keys: enter
+# keys: ctrl+o
+# 90x16, cursor at column 5, row 1
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│ 1 long.txt ×  2 short.txt ×                                                              │
+│ ╭─ Switch to ──────────╮╭─ long.txt:40 ────────────────────────────────────────────────╮ │
+│ │ 1  long.txt          ││37 line 37                                                    │ │
+│ │ 2  short.txt         ││38 line 38                                                    │ │
+│ ╰──────────────────────╯│39 line 39                                                    │ │
+│                         │40 line 40                                                    │ │
+│                         │41 line 41                                                    │ │
+│                         │42 line 42                                                    │ │
+│                         │43 line 43                                                    │ │
+│                         ╰──────────────────────────────────────────────────────────────╯ │
+│                                                                                          │
+│                                                                                          │
+│                                                                                          │
+│                                                                                          │
+│                                                                                          │
+│ SWITCH  short.txt          ctrl+o next · enter show · 1-9 tab   text  utf-8  LF  0%  1:1 │
+└──────────────────────────────────────────────────────────────────────────────────────────┘

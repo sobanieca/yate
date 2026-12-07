@@ -130,19 +130,44 @@ fn ctrl_w_and_an_arrow_move_between_the_file_tree_and_the_editor() {
 }
 
 #[test]
-fn repeated_ctrl_o_walks_through_the_tabs() {
-    let mut e = project(0);
+fn repeated_ctrl_o_picks_a_tab_and_enter_shows_it() {
+    let mut e = project(60_000);
     open_all(&mut e);
+    e.keys("ctrl+o enter");
+    assert_eq!(e.app().doc().name(), "a.js");
     e.keys("ctrl+o ctrl+o");
     assert_eq!(e.app().doc().name(), "a.js");
-    e.keys("ctrl+o");
-    assert_eq!(e.app().doc().name(), "b.js");
-    e.keys("ctrl+o");
+    e.assert_screen_contains("Switch to");
+    e.keys("enter");
     assert_eq!(e.app().doc().name(), "c.js");
+    e.keys("ctrl+o down up enter");
+    assert_eq!(e.app().doc().name(), "a.js");
     e.command("switch.previous");
-    assert_eq!(e.app().doc().name(), "b.js");
+    e.keys("enter");
+    assert_eq!(e.app().doc().name(), "c.js");
+    e.keys("ctrl+o ctrl+o esc");
+    assert_eq!(e.app().doc().name(), "c.js");
     e.keys("x");
-    assert_eq!(e.editor_text(), "xlet b = 2;\n");
+    assert_eq!(e.editor_text(), "xlet c = 3;\n");
+}
+
+#[test]
+fn the_switcher_previews_the_lines_around_where_the_cursor_lands() {
+    let lines: String = (1..=60).map(|i| format!("line {i}\n")).collect();
+    let mut e = Harness::builder()
+        .size(90, 16)
+        .file("long.txt", &lines)
+        .file("short.txt", "short\n")
+        .config("yate.json", r#"{ "options": { "keyHintDelay": 0 } }"#)
+        .open("long.txt")
+        .start();
+    e.keys("ctrl+g l").type_text("40").keys("enter");
+    e.keys("ctrl+p").type_text("short").keys("enter");
+    e.keys("ctrl+o");
+    e.assert_screen_contains("long.txt:40");
+    e.snapshot("keys_switcher_preview");
+    e.keys("enter");
+    assert_eq!(e.app().doc().name(), "long.txt");
 }
 
 #[test]

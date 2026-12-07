@@ -20,11 +20,11 @@
 │ │ c    Close this pane   │ │
 │ │ o    Close the other   │ │
 │ │      panes             │ │
+│ │ n    Next tab          │ │
+│ │ p    Previous tab      │ │
 │ │ x    Close this tab    │ │
 │ │ t    Close the tabs    │ │
 │ │      not on screen     │ │
-│ │ y    Scroll together   │ │
-│ │      (on / off)        │ │
 │ ╰────────────────────────╯ │
 │ markdown  utf-8  LF  0 1:1 │
 └────────────────────────────┘

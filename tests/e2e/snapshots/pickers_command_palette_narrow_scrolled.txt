@@ -19,10 +19,14 @@
 ┌────────────────────────────┐
 │ PROJECT              READM │
 │ [ ] changed          1  Cal│
-│╭─ Commands (tree)  44/44 ─╮│
+│╭─ Commands (tree)  50/50 ─╮│
 ││ ❯                        ││
 ││──────────────────────────││
+││  Duplicate             c ││
+││  Copy             ctrl+c ││
+││  Cut (to move)    ctrl+x ││
 ││  Copy relative path    y ││
+││  Show full path          ││
 ││  Toggle         ctrl+t t ││
 ││  Reveal current file     ││
 ││                 ctrl+t r ││
@@ -31,12 +35,8 @@
 ││  file           ctrl+t l ││
 ││  Show / hide             ││
 ││  git-ignored files       ││
-││  Show only changed       ││
-││  files                   ││
-││  Refresh         shift+r ││
-││  Narrower              [ ││
-││  Wider                 ] ││
-││▌ Automatic width         ││
+││▌ Show only changed       ││
+││▌ files                   ││
 │╰──────────────────────────╯│
 │                            │
 │                            │

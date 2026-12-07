@@ -1,0 +1,21 @@
+# tree_paste_copy
+# start: yate (project folder)
+# keys: enter down down ctrl+c up ctrl+v
+# keys: ctrl+v
+# 70x14, cursor hidden
+┌──────────────────────────────────────────────────────────────────────┐
+│ PROJECT                                                              │
+│ [ ] changed                              Y A T E                     │
+│ [ ] ignored                      yet another text editor             │
+│ ▾ src •                                                              │
+│   ▾ lib •                find file                         ctrl+p    │
+│       app+1.ts      U    live grep                         ctrl+r    │
+│       app.ts        U    file tree                         ctrl+t    │
+│       util.ts            switch tab                        ctrl+o    │
+│     app.ts               commands and keys                 ctrl+h    │
+│   .gitignore             quit                              ctrl+q    │
+│   README.md                                                          │
+│                                                                      │
+│                                          project                     │
+│ TREE  main  Pasted src/lib/app+1.ts       text  utf-8  LF  100%  1:1 │
+└──────────────────────────────────────────────────────────────────────┘

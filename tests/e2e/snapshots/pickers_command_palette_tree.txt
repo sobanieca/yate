@@ -9,17 +9,17 @@
 ┌────────────────────────────────────────────────────────────────────────────────┐
 │ PROJECT                 README.md ×                                            │
 │ [ ] changed [ ] ignored  1  Call render() to draw.                             │
-│ ▸ ╭─ Commands (tree) ────────────────────────────────────────────── 45/45 ─╮   │
+│ ▸ ╭─ Commands (tree) ────────────────────────────────────────────── 51/51 ─╮   │
 │ ▸ │ ❯                                                                      │   │
 │   │────────────────────────────────────────────────────────────────────────│   │
 │   │▌ File       New file…                                           ctrl+n │   │
 │   │             Rename…                                                  r │   │
 │   │             Delete…                                                  d │   │
+│   │             Duplicate                                                c │   │
+│   │             Copy                                                ctrl+c │   │
+│   │             Cut (to move)                                       ctrl+x │   │
 │   │             Copy relative path                                       y │   │
-│   │  File tree  Toggle                                            ctrl+t t │   │
-│   │             Reveal current file                               ctrl+t r │   │
-│   │             Lock / unlock following the current file          ctrl+t l │   │
-│   │             Show / hide git-ignored files                              │   │
+│   │             Show full path                                             │   │
 │   ╰────────────────────────────────────────────────────────────────────────╯   │
 │                                                                                │
 │ PICK  README.md                                   markdown  utf-8  LF  0%  1:1 │
