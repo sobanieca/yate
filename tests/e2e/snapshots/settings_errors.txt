@@ -7,9 +7,9 @@
 │  │ tokyonight-night, tokyonight-moon, tokyonight-day, gruvbox-dark, gruvbox-light, nord,        │  │
 │  │ solarized-light)                                                                             │  │
 │  │ yate.json: options.tabsize: unknown option tabsize (known: tabSize, insertSpaces, scrollOff, │  │
-│  │ indentGuides, autoPairs, lineNumbers, cursorLine, colorize, nerdIcons, showIgnored,          │  │
-│  │ treeFollow, treeAutoCloseWidth, treeWidth, mouseScrollLines, jumpChars, jumpLines,           │  │
-│  │ updateCheck, keyHintDelay)                                                                   │  │
+│  │ indentGuides, autoPairs, lineNumbers, cursorLine, wordWrap, colorize, nerdIcons,             │  │
+│  │ showIgnored, treeFollow, treeAutoCloseWidth, treeWidth, mouseScrollLines, jumpChars,         │  │
+│  │ jumpLines, updateCheck, keyHintDelay)                                                        │  │
 │  │                                                                                              │  │
 │  │  Close                                                                                       │  │
 │  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  │

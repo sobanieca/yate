@@ -1,0 +1,17 @@
+# editing_word_wrap_off
+# start: yate notes.txt
+# keys: ctrl+home down end
+# command: view.toggleWordWrap
+# 40x10, cursor at column 35, row 2
+┌────────────────────────────────────────┐
+│ notes.txt ×                            │
+│  1                                     │
+│  2  running far away from the farm     │
+│  3                                     │
+│  4                                     │
+│                                        │
+│                                        │
+│                                        │
+│                                        │
+│ EDIT ….txt  text  utf-8  LF  33%  2:85 │
+└────────────────────────────────────────┘

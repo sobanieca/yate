@@ -6,6 +6,7 @@ use super::{App, FindField, Focus, Menu, MenuItem, MenuRepeat, MenuSpec, Overlay
 use crate::editor::history::EditKind;
 use crate::editor::ops;
 use crate::editor::selection::Selection;
+use crate::editor::wrap;
 use crate::keymap;
 use crate::picker::{Picker, PickerKind};
 use crate::text;
@@ -99,6 +100,7 @@ impl App {
         let options = self.options.clone();
         let page = self.editor_height().saturating_sub(2).max(1) as isize;
         let tab_size = options.tab_size;
+        let wrap = self.wrap();
         let jump_lines = options.jump_lines as isize;
         match key.code {
             KeyCode::Char(c) if !ctrl && !alt => {
@@ -156,7 +158,7 @@ impl App {
                     KeyCode::PageUp => -page,
                     _ => page,
                 };
-                ops::vertical(doc, lines, shift, tab_size);
+                ops::vertical(doc, lines, shift, tab_size, wrap);
                 keep_preferred = true;
                 None
             }
@@ -699,14 +701,13 @@ impl App {
                     };
                     self.scroll_pane(pane.id, delta);
                 } else if in_editor {
-                    let height = self.editor_height();
-                    let doc = self.doc_mut();
-                    let max = doc.line_count().saturating_sub(height / 2);
-                    doc.view.scroll_line = if down {
-                        (doc.view.scroll_line + lines).min(max)
+                    let last_at = (self.editor_height() / 2).saturating_sub(1);
+                    let delta = if down {
+                        lines as isize
                     } else {
-                        doc.view.scroll_line.saturating_sub(lines)
+                        -(lines as isize)
                     };
+                    self.scroll_rows(delta, last_at);
                 }
             }
             MouseEventKind::Down(MouseButton::Left) => {
@@ -751,10 +752,11 @@ impl App {
                 let editor = self.layout.editor;
                 let doc = self.doc_mut();
                 doc.selection = doc.selection.move_to(pos, true);
+                let last_at = self.editor_height() - 1;
                 if y <= editor.y {
-                    doc.view.scroll_line = doc.view.scroll_line.saturating_sub(1);
+                    self.scroll_rows(-1, last_at);
                 } else if y + 1 >= editor.bottom() {
-                    doc.view.scroll_line += 1;
+                    self.scroll_rows(1, last_at);
                 }
             }
             MouseEventKind::Up(MouseButton::Left) => self.dragging = false,
@@ -914,8 +916,14 @@ impl App {
         let area = self.layout.editor;
         let gutter = super::gutter_width(doc, &self.options);
         let row = y.saturating_sub(area.y) as usize;
+        let x = x.saturating_sub(area.x + gutter) as usize;
+        if let Some(wrap) = self.wrap() {
+            let top = (doc.view.scroll_line, doc.view.scroll_row);
+            let at = wrap::offset(doc, top, row as isize, wrap);
+            return wrap::position(doc, at, x, wrap);
+        }
         let line = (doc.view.scroll_line + row).min(doc.line_count().saturating_sub(1));
-        let col = (x.saturating_sub(area.x + gutter)) as usize + doc.view.scroll_col;
+        let col = x + doc.view.scroll_col;
         let char_col = text::display_col_to_char(&doc.line(line), col, self.options.tab_size);
         doc.line_start(line) + char_col
     }

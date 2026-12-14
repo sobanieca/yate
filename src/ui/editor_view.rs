@@ -7,6 +7,7 @@ use crate::app::{App, Focus, gutter_width};
 use crate::editor::document::{Document, Sign, ViewState};
 use crate::editor::ops;
 use crate::editor::selection::Selection;
+use crate::editor::wrap::{self, RowStart, Wrap};
 use crate::text;
 use regex::Regex;
 use std::sync::OnceLock;
@@ -63,9 +64,10 @@ fn render_pane(
     let gutter = gutter_width(doc, options);
     let text_x = area.x + gutter;
     let text_width = area.w.saturating_sub(gutter) as usize;
-    let first = view.scroll_line;
-    let line_count = doc.line_count();
-    let last = (first + area.h as usize).min(line_count);
+    let wrap = app.wrap_at(text_width);
+    let shown = shown_lines(doc, view, area.h as usize, wrap);
+    let first = shown.first().map_or(view.scroll_line, |line| line.line);
+    let last = first + shown.len();
     let tab_size = options.tab_size;
 
     let range_start = doc.rope.line_to_byte(first.min(doc.rope.len_lines()));
@@ -99,40 +101,56 @@ fn render_pane(
     let digits = (gutter as usize).saturating_sub(3);
     let mut cursor = None;
 
-    for line in first..last {
-        let y = area.y + (line - first) as u16;
+    for shown_line in &shown {
+        let line = shown_line.line;
+        let rows = &shown_line.rows;
+        let screen_row = |row: usize| {
+            let y = (shown_line.y + row).checked_sub(shown_line.skip)?;
+            (row >= shown_line.skip && y < area.h as usize).then(|| area.y + y as u16)
+        };
+        let row_start = |row: usize| match wrap {
+            Some(_) => rows[row].col,
+            None => view.scroll_col,
+        };
         let is_cursor_line = line == cursor_line;
         let line_bg = if focused && is_cursor_line && options.cursor_line && selection.is_empty() {
             t.bg_highlight
         } else {
             background
         };
-        surface.fill(
-            Rect::new(area.x, y, area.w, 1),
-            Style::new().fg(t.fg).bg(line_bg),
-        );
-
-        match doc.git.signs.get(line).copied().flatten() {
-            Some(Sign::Added) => surface.set_symbol(area.x, y, "▎", Style::new().fg(t.git_add)),
-            Some(Sign::Changed) => {
-                surface.set_symbol(area.x, y, "▎", Style::new().fg(t.git_change))
-            }
-            Some(Sign::Deleted) => {
-                surface.set_symbol(area.x, y, "▁", Style::new().fg(t.git_delete))
-            }
-            None => {}
-        }
-        if options.line_numbers {
-            let number = format!("{:>digits$}", line + 1);
-            let style = if is_cursor_line {
-                Style::new().fg(t.orange).bold()
-            } else {
-                Style::new().fg(t.fg_gutter)
+        let sign = doc.git.signs.get(line).copied().flatten();
+        for row in shown_line.skip..rows.len() {
+            let Some(y) = screen_row(row) else {
+                break;
             };
-            surface.put_str(area.x + 1, y, &number, style, text_x);
+            surface.fill(
+                Rect::new(area.x, y, area.w, 1),
+                Style::new().fg(t.fg).bg(line_bg),
+            );
+            match sign {
+                Some(Sign::Added) => surface.set_symbol(area.x, y, "▎", Style::new().fg(t.git_add)),
+                Some(Sign::Changed) => {
+                    surface.set_symbol(area.x, y, "▎", Style::new().fg(t.git_change))
+                }
+                Some(Sign::Deleted) if row == 0 => {
+                    surface.set_symbol(area.x, y, "▁", Style::new().fg(t.git_delete))
+                }
+                _ => {}
+            }
         }
-        if bookmarks.contains(&line) {
-            surface.set_symbol(text_x - 2, y, "◆", Style::new().fg(t.yellow));
+        if let Some(y) = screen_row(0) {
+            if options.line_numbers {
+                let number = format!("{:>digits$}", line + 1);
+                let style = if is_cursor_line {
+                    Style::new().fg(t.orange).bold()
+                } else {
+                    Style::new().fg(t.fg_gutter)
+                };
+                surface.put_str(area.x + 1, y, &number, style, text_x);
+            }
+            if bookmarks.contains(&line) {
+                surface.set_symbol(text_x - 2, y, "◆", Style::new().fg(t.yellow));
+            }
         }
 
         let line_text = doc.line(line);
@@ -153,53 +171,63 @@ fn render_pane(
         let indent_guides = guides.get(line - first).copied().unwrap_or(0);
         let leading = text::indent_width(&line_text, tab_size);
 
+        let mut row = 0;
         let mut col = 0usize;
         let mut byte = 0usize;
         let mut char_index = 0usize;
         for grapheme in line_text.graphemes(true) {
+            while rows
+                .get(row + 1)
+                .is_some_and(|next| char_index >= next.char)
+            {
+                row += 1;
+            }
             let width = text::display_width(grapheme, col, tab_size);
-            let pos = line_start_char + char_index;
-            let mut style = Style::new().fg(t.fg).bg(line_bg);
-            if let Some(Some(syntax)) = syntax_styles.get(line_start_byte + byte) {
-                style = style.patch(Style {
-                    bg: None,
-                    ..*syntax
-                });
-            }
-            if let Some(color) = colors
-                .iter()
-                .find(|(s, e, _)| byte >= *s && byte < *e)
-                .map(|c| c.2)
-            {
-                let fg = if color.luminance() > 140.0 {
-                    t.bg_dark
-                } else {
-                    t.fg
-                };
-                style = style.fg(fg).bg(color);
-            }
-            if pos >= selection.start() && pos < selection.end() {
-                style = style.bg(t.bg_visual);
-            }
-            if let Some((_, _, current)) =
-                line_matches.iter().find(|(s, e, _)| pos >= *s && pos < *e)
-            {
-                style = if *current {
-                    style.fg(t.bg_dark).bg(t.orange)
-                } else {
-                    style.bg(t.bg_search)
-                };
-            }
-            if bracket.is_some_and(|(a, b)| pos == a || pos == b) {
-                style = style.bg(t.fg_gutter).bold();
-            }
-            let is_whitespace = grapheme == " " || grapheme == "\t";
-            let visible_start = view.scroll_col;
+            let y = screen_row(row);
+            let visible_start = row_start(row);
             let visible_end = visible_start + text_width;
-            if col >= visible_end {
+            if (y.is_none() && row >= shown_line.skip) || col >= visible_end {
                 break;
             }
-            if col + width > visible_start {
+            if let Some(y) = y
+                && col + width > visible_start
+            {
+                let pos = line_start_char + char_index;
+                let mut style = Style::new().fg(t.fg).bg(line_bg);
+                if let Some(Some(syntax)) = syntax_styles.get(line_start_byte + byte) {
+                    style = style.patch(Style {
+                        bg: None,
+                        ..*syntax
+                    });
+                }
+                if let Some(color) = colors
+                    .iter()
+                    .find(|(s, e, _)| byte >= *s && byte < *e)
+                    .map(|c| c.2)
+                {
+                    let fg = if color.luminance() > 140.0 {
+                        t.bg_dark
+                    } else {
+                        t.fg
+                    };
+                    style = style.fg(fg).bg(color);
+                }
+                if pos >= selection.start() && pos < selection.end() {
+                    style = style.bg(t.bg_visual);
+                }
+                if let Some((_, _, current)) =
+                    line_matches.iter().find(|(s, e, _)| pos >= *s && pos < *e)
+                {
+                    style = if *current {
+                        style.fg(t.bg_dark).bg(t.orange)
+                    } else {
+                        style.bg(t.bg_search)
+                    };
+                }
+                if bracket.is_some_and(|(a, b)| pos == a || pos == b) {
+                    style = style.bg(t.fg_gutter).bold();
+                }
+                let is_whitespace = grapheme == " " || grapheme == "\t";
                 let partial = col < visible_start || col + width > visible_end;
                 if is_whitespace || partial {
                     for display in col.max(visible_start)..(col + width).min(visible_end) {
@@ -229,19 +257,28 @@ fn render_pane(
             char_index += grapheme.chars().count();
         }
         let line_end = line_start_char + char_index;
-        if line_end >= selection.start() && line_end < selection.end() && col >= view.scroll_col {
-            let x = text_x as usize + col - view.scroll_col;
+        let last_row = rows.len() - 1;
+        if line_end >= selection.start()
+            && line_end < selection.end()
+            && col >= row_start(last_row)
+            && let Some(y) = screen_row(last_row)
+        {
+            let x = text_x as usize + col - row_start(last_row);
             if x < (area.x + area.w) as usize {
                 surface.put_grapheme(x as u16, y, " ", 1, Style::new().bg(t.bg_visual));
             }
         }
-        if leading == 0 && line_text.trim().is_empty() && indent_guides > 0 {
+        if leading == 0
+            && line_text.trim().is_empty()
+            && indent_guides > 0
+            && let Some(y) = screen_row(0)
+        {
             for level in 0..indent_guides {
                 let display = level * tab_size;
-                if display < view.scroll_col {
+                if display < row_start(0) {
                     continue;
                 }
-                let x = text_x as usize + display - view.scroll_col;
+                let x = text_x as usize + display - row_start(0);
                 if x < (area.x + area.w) as usize {
                     surface.put_grapheme(x as u16, y, "▏", 1, Style::new().fg(t.fg_gutter));
                 }
@@ -249,12 +286,58 @@ fn render_pane(
         }
         if focused && is_cursor_line {
             let display = text::char_to_display_col(&line_text, cursor_col, tab_size);
-            if display >= view.scroll_col && display - view.scroll_col < text_width {
-                cursor = Some((text_x + (display - view.scroll_col) as u16, y));
+            let row = wrap::row_of(rows, cursor_col);
+            let start = row_start(row);
+            if let Some(y) = screen_row(row)
+                && display >= start
+                && display - start < text_width
+            {
+                cursor = Some((text_x + (display - start) as u16, y));
             }
         }
     }
     cursor
+}
+
+/// A line on screen: where its rows start, the rows above the screen
+/// (`skip`) and the screen row of its first row shown.
+struct ShownLine {
+    line: usize,
+    rows: Vec<RowStart>,
+    skip: usize,
+    y: usize,
+}
+
+/// The lines that fill `height` rows from the top of `view`.
+fn shown_lines(
+    doc: &Document,
+    view: &ViewState,
+    height: usize,
+    wrap: Option<Wrap>,
+) -> Vec<ShownLine> {
+    let (mut line, mut skip) = match wrap {
+        Some(wrap) => wrap::offset(doc, (view.scroll_line, view.scroll_row), 0, wrap),
+        None => (view.scroll_line, 0),
+    };
+    let mut shown = Vec::new();
+    let mut y = 0;
+    while y < height && line < doc.line_count() {
+        let rows = match wrap {
+            Some(wrap) => wrap::rows(&doc.line(line), wrap),
+            None => vec![RowStart { char: 0, col: 0 }],
+        };
+        let count = rows.len().saturating_sub(skip);
+        shown.push(ShownLine {
+            line,
+            rows,
+            skip,
+            y,
+        });
+        y += count;
+        skip = 0;
+        line += 1;
+    }
+    shown
 }
 
 const WELCOME: &[(&str, &str)] = &[

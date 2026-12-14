@@ -25,8 +25,11 @@ pub enum Sign {
 #[derive(Clone, Default)]
 pub struct ViewState {
     pub scroll_line: usize,
+    /// Rows of `scroll_line` above the screen, when lines wrap.
+    pub scroll_row: usize,
     pub scroll_col: usize,
-    /// Display column kept while moving up and down through shorter lines.
+    /// Display column kept while moving up and down through shorter lines;
+    /// when lines wrap, the column on the screen row.
     pub preferred_col: Option<usize>,
 }
 

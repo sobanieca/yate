@@ -4,3 +4,4 @@ pub mod document;
 pub mod history;
 pub mod ops;
 pub mod selection;
+pub mod wrap;

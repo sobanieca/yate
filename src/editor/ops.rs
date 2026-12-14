@@ -3,6 +3,7 @@
 use super::document::{Change, Document};
 use super::history::EditKind;
 use super::selection::Selection;
+use super::wrap::{self, Wrap};
 use crate::config::Options;
 use crate::text;
 
@@ -522,9 +523,30 @@ pub fn smart_home(doc: &Document, pos: usize) -> usize {
     doc.line_start(line) + if col == indent { 0 } else { indent }
 }
 
-/// Moves `lines` up (negative) or down, keeping the preferred display column.
-pub fn vertical(doc: &mut Document, lines: isize, extend: bool, tab_size: usize) {
+/// Moves `lines` up (negative) or down, keeping the preferred display column;
+/// when lines wrap, `lines` screen rows, keeping the column on the row.
+pub fn vertical(
+    doc: &mut Document,
+    lines: isize,
+    extend: bool,
+    tab_size: usize,
+    wrap: Option<Wrap>,
+) {
     let head = doc.selection.head;
+    if let Some(wrap) = wrap {
+        let (at, x) = wrap::screen_position(doc, head, wrap);
+        let preferred = *doc.view.preferred_col.get_or_insert(x);
+        let target = wrap::offset(doc, at, lines, wrap);
+        let new_pos = if target == at && lines < 0 {
+            0
+        } else if target == at && lines > 0 {
+            doc.line_end(at.0)
+        } else {
+            wrap::position(doc, target, preferred, wrap)
+        };
+        doc.selection = doc.selection.move_to(new_pos, extend);
+        return;
+    }
     let (line, col) = doc.line_col(head);
     let current_display = text::char_to_display_col(&doc.line(line), col, tab_size);
     let preferred = *doc.view.preferred_col.get_or_insert(current_display);

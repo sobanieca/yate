@@ -38,6 +38,7 @@ Keys (Ctrl keys only, no modes; ctrl+h in yate lists the commands with their key
   ctrl+click            go to definition, or to the file of the path under the cursor
   "Insert emoji" in the command palette picks an emoji by name
   "Show full path" in the command palette shows where the current file is on disk
+  "Toggle word wrap" in the command palette shows long lines on several rows (wordWrap)
 
 Menus: a key, then the key of a command.
   ctrl+g  go to         l line, up the first line, down the last line, d the

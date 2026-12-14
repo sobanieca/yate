@@ -18,6 +18,7 @@ use crate::clipboard::Clipboard;
 use crate::config::{self, Options};
 use crate::editor::document::{Document, Sign, ViewState};
 use crate::editor::selection::Selection;
+use crate::editor::wrap::{self, Wrap};
 use crate::keymap::{Context, Keymap};
 use crate::picker::Picker;
 use crate::plugins::{Action, PluginHost, Snapshot};
@@ -897,15 +898,57 @@ impl App {
             .max(1)
     }
 
-    /// Scrolls so the cursor is visible, keeping `scroll_off` lines around it.
+    /// How the lines of a pane with `width` columns of text wrap, when word
+    /// wrap is on.
+    pub fn wrap_at(&self, width: usize) -> Option<Wrap> {
+        self.options.word_wrap.then_some(Wrap {
+            width: width.max(1),
+            tab_size: self.options.tab_size,
+        })
+    }
+
+    /// How the lines of the focused pane wrap, when word wrap is on.
+    pub fn wrap(&self) -> Option<Wrap> {
+        self.wrap_at(self.text_width())
+    }
+
+    /// Scrolls the focused pane `delta` rows, no further down than where the
+    /// last row of the text is `last_at` rows below the top.
+    pub fn scroll_rows(&mut self, delta: isize, last_at: usize) {
+        let wrap = self.wrap();
+        let doc = self.doc_mut();
+        let top = (doc.view.scroll_line, doc.view.scroll_row);
+        (doc.view.scroll_line, doc.view.scroll_row) = scrolled(doc, top, delta, last_at, wrap);
+    }
+
+    /// Scrolls so the cursor is visible, keeping `scroll_off` rows around it.
     pub fn scroll_to_cursor(&mut self) {
         let height = self.editor_height();
         let width = self.text_width();
         let scroll_off = self.options.scroll_off.min(height.saturating_sub(1) / 2);
         let tab_size = self.options.tab_size;
+        let wrap = self.wrap();
         let doc = self.doc_mut();
+        if let Some(wrap) = wrap {
+            let (cursor, _) = wrap::screen_position(doc, doc.selection.head, wrap);
+            let top = (doc.view.scroll_line, doc.view.scroll_row);
+            let above = (cursor >= top).then(|| wrap::distance(doc, top, cursor, wrap, height));
+            let keep = match above {
+                Some(rows) if rows >= scroll_off && rows + scroll_off < height => None,
+                Some(rows) if rows >= scroll_off => Some(height - 1 - scroll_off),
+                _ => Some(scroll_off),
+            };
+            let top = keep.map_or(top, |rows| {
+                wrap::offset(doc, cursor, -(rows as isize), wrap)
+            });
+            (doc.view.scroll_line, doc.view.scroll_row) =
+                scrolled(doc, top, 0, height - 1, Some(wrap));
+            doc.view.scroll_col = 0;
+            return;
+        }
         let (line, col) = doc.line_col(doc.selection.head);
         let view = &mut doc.view;
+        view.scroll_row = 0;
         if line < view.scroll_line + scroll_off {
             view.scroll_line = line.saturating_sub(scroll_off);
         } else if line + scroll_off >= view.scroll_line + height {
@@ -1394,6 +1437,27 @@ impl App {
 /// Built-in command ids and titles.
 pub fn builtin_commands() -> Vec<(&'static str, &'static str)> {
     commands::COMMANDS.iter().map(|c| (c.id, c.title)).collect()
+}
+
+/// The top of a pane scrolled `delta` rows from `top`, no further down than
+/// where the last row of the text is `last_at` rows below the top.
+pub fn scrolled(
+    doc: &Document,
+    top: (usize, usize),
+    delta: isize,
+    last_at: usize,
+    wrap: Option<Wrap>,
+) -> (usize, usize) {
+    match wrap {
+        Some(wrap) => {
+            let lowest = wrap::offset(doc, wrap::end(doc, wrap), -(last_at as isize), wrap);
+            wrap::offset(doc, top, delta, wrap).min(lowest)
+        }
+        None => {
+            let lowest = doc.line_count().saturating_sub(last_at + 1);
+            (top.0.saturating_add_signed(delta).min(lowest), 0)
+        }
+    }
 }
 
 pub fn gutter_width(doc: &Document, options: &Options) -> u16 {

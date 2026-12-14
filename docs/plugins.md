@@ -101,6 +101,7 @@ console.log(...)            // like yate.notify
 | `autoPairs`          | `true`  | Close brackets and quotes                                  |
 | `lineNumbers`        | `true`  | Line numbers                                               |
 | `cursorLine`         | `true`  | Highlight the cursor line                                  |
+| `wordWrap`           | `false` | Show a line wider than the pane on several rows            |
 | `colorize`           | `true`  | Show `#rrggbb` colors in their color                       |
 | `nerdIcons`          | `false` | Nerd Font icons in the tree and the status line            |
 | `showIgnored`        | `false` | Git-ignored files in the tree (also `i` in the tree)       |

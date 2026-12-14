@@ -1,0 +1,13 @@
+# editing_word_wrap_tall_line
+# start: yate long.txt
+# keys: down end
+# 30x7, cursor at column 11, row 3
+┌──────────────────────────────┐
+│ long.txt ×                   │
+│     word54 word55 word56     │
+│     word57 word58 word59     │
+│     word60                   │
+│  3  last                     │
+│  4                           │
+│  text  utf-8  LF  33%  2:411 │
+└──────────────────────────────┘

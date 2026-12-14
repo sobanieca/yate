@@ -349,6 +349,10 @@ commands! {
     "tab.closeOthers", "Close the tabs not on screen", View, Anywhere => App::close_other_tabs;
     "view.toggleLineNumbers", "Toggle line numbers", View, Editor => |app| app.options.line_numbers = !app.options.line_numbers;
     "view.toggleIndentGuides", "Toggle indent guides", View, Editor => |app| app.options.indent_guides = !app.options.indent_guides;
+    "view.toggleWordWrap", "Toggle word wrap", View, Editor => |app| {
+        app.options.word_wrap = !app.options.word_wrap;
+        app.scroll_to_cursor();
+    };
     "language.choose", "Set language of the file…", View, Editor => open_language_picker;
     "tree.menu", "Toggle, reveal, focus or lock…", Tree, Anywhere => |app| open_menu(app, &TREE_MENU);
     "tree.toggle", "Toggle", Tree, Anywhere => toggle_tree;

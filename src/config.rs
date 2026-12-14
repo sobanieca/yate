@@ -14,6 +14,8 @@ pub struct Options {
     pub auto_pairs: bool,
     pub line_numbers: bool,
     pub cursor_line: bool,
+    /// Shows a line wider than the pane on several rows.
+    pub word_wrap: bool,
     /// Shows `#rrggbb` colors in their color.
     pub colorize: bool,
     /// Uses Nerd Font icons in the file tree.
@@ -47,6 +49,7 @@ impl Default for Options {
             auto_pairs: true,
             line_numbers: true,
             cursor_line: true,
+            word_wrap: false,
             colorize: true,
             nerd_icons: false,
             show_ignored: false,
@@ -104,6 +107,7 @@ pub const OPTIONS: &[(&str, &str)] = &[
     ("autoPairs", "close brackets and quotes as you type"),
     ("lineNumbers", "show line numbers"),
     ("cursorLine", "highlight the cursor line"),
+    ("wordWrap", "show long lines on several rows"),
     ("colorize", "show #rrggbb colors in their color"),
     ("nerdIcons", "Nerd Font icons in the file tree"),
     ("showIgnored", "show git-ignored files in the file tree"),
@@ -133,6 +137,7 @@ impl Options {
             "autoPairs" => self.auto_pairs = value.as_bool(name)?,
             "lineNumbers" => self.line_numbers = value.as_bool(name)?,
             "cursorLine" => self.cursor_line = value.as_bool(name)?,
+            "wordWrap" => self.word_wrap = value.as_bool(name)?,
             "colorize" => self.colorize = value.as_bool(name)?,
             "nerdIcons" => self.nerd_icons = value.as_bool(name)?,
             "showIgnored" => self.show_ignored = value.as_bool(name)?,
@@ -168,6 +173,7 @@ impl Options {
             "autoPairs" => self.auto_pairs.to_string(),
             "lineNumbers" => self.line_numbers.to_string(),
             "cursorLine" => self.cursor_line.to_string(),
+            "wordWrap" => self.word_wrap.to_string(),
             "colorize" => self.colorize.to_string(),
             "nerdIcons" => self.nerd_icons.to_string(),
             "showIgnored" => self.show_ignored.to_string(),

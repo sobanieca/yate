@@ -9,7 +9,7 @@
 │                                                                                │
 │                                                                                │
 │                                                                                │
-│   ╭─ Commands (editor) ──────────────────────────────────────────── 73/73 ─╮   │
+│   ╭─ Commands (editor) ──────────────────────────────────────────── 74/74 ─╮   │
 │   │ ❯                                                                      │   │
 │   │────────────────────────────────────────────────────────────────────────│   │
 │   │▌ File       Save                                                ctrl+s │   │
@@ -50,13 +50,13 @@
 │   │             Close this tab                                    ctrl+w x │   │
 │   │             Toggle line numbers                                        │   │
 │   │             Toggle indent guides                                       │   │
+│   │             Toggle word wrap                                           │   │
 │   │             Set language of the file…                                  │   │
 │   │  File tree  Toggle                                            ctrl+t t │   │
 │   │             Focus                                             ctrl+t f │   │
 │   │             Reveal current file                               ctrl+t r │   │
 │   │  Plugins    Git: Blame current line                                    │   │
 │   │             Format document with Prettier                              │   │
-│   │             TypeScript: Add // @ts-nocheck                             │   │
 │   ╰────────────────────────────────────────────────────────────────────────╯   │
 │                                                                                │
 │                                                                                │

@@ -119,7 +119,7 @@ refer to palette colors, so changing `magenta` changes every scope drawn in mage
 
 The same options as `yate.setOption` in JavaScript (see [plugins.md](plugins.md#options)):
 `tabSize`, `insertSpaces`, `scrollOff`, `indentGuides`, `autoPairs`, `lineNumbers`,
-`cursorLine`, `colorize`, `nerdIcons`, `showIgnored`, `treeFollow`, `treeAutoCloseWidth`,
+`cursorLine`, `wordWrap`, `colorize`, `nerdIcons`, `showIgnored`, `treeFollow`, `treeAutoCloseWidth`,
 `treeWidth`, `mouseScrollLines`, `jumpChars`, `jumpLines`, `updateCheck`, `keyHintDelay`.
 
 `jumpChars` (default `10`) is how many characters Ctrl+Left and Ctrl+Right move, within the

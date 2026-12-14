@@ -19,8 +19,9 @@
 //! where the cursor will land.
 
 use super::panes::{self, Direction, Side};
-use super::{App, Focus, Overlay, Prompt, PromptKind, gutter_width};
+use super::{App, Focus, Overlay, Prompt, PromptKind, gutter_width, scrolled};
 use crate::editor::document::Document;
+use crate::editor::wrap;
 use crate::text;
 use crate::ui::input::LineInput;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -204,11 +205,24 @@ impl App {
     fn cursor_cell(&self) -> (u16, u16) {
         let area = self.layout.editor;
         let doc = self.doc();
-        let (line, col) = doc.line_col(doc.selection.head);
-        let display = text::char_to_display_col(&doc.line(line), col, self.options.tab_size);
-        let column =
-            gutter_width(doc, &self.options) as usize + display.saturating_sub(doc.view.scroll_col);
-        let row = line.saturating_sub(doc.view.scroll_line);
+        let gutter = gutter_width(doc, &self.options) as usize;
+        let (column, row) = match self.wrap() {
+            Some(wrap) => {
+                let (at, x) = wrap::screen_position(doc, doc.selection.head, wrap);
+                let top = (doc.view.scroll_line, doc.view.scroll_row);
+                (
+                    gutter + x,
+                    wrap::distance(doc, top, at, wrap, area.h as usize),
+                )
+            }
+            None => {
+                let (line, col) = doc.line_col(doc.selection.head);
+                let display =
+                    text::char_to_display_col(&doc.line(line), col, self.options.tab_size);
+                let column = gutter + display.saturating_sub(doc.view.scroll_col);
+                (column, line.saturating_sub(doc.view.scroll_line))
+            }
+        };
         (
             area.x + column.min(area.w.saturating_sub(1) as usize) as u16,
             area.y + row.min(area.h.saturating_sub(1) as usize) as u16,
@@ -337,6 +351,9 @@ impl App {
                 .find(|d| d.id == pane.doc_id)
                 .map_or(1, |d| d.line_count());
             let view = &mut pane.view;
+            if line != now.1 {
+                view.scroll_row = 0;
+            }
             view.scroll_line = shift(view.scroll_line, line, now.1).min(lines.saturating_sub(1));
             view.scroll_col = shift(view.scroll_col, col, now.2);
         }
@@ -345,24 +362,23 @@ impl App {
     /// Mouse wheel over a pane without the focus.
     pub(super) fn scroll_pane(&mut self, id: usize, delta: isize) {
         if self.panes.sync_scroll {
-            let doc = self.doc_mut();
-            let max = doc.line_count().saturating_sub(1);
-            doc.view.scroll_line = doc.view.scroll_line.saturating_add_signed(delta).min(max);
+            self.scroll_rows(delta, 0);
             return;
         }
-        let Some(pane) = self.panes.pane_mut(id) else {
+        let body = self.layout.panes.iter().find(|pane| pane.id == id);
+        let width = body.map_or(0, |pane| pane.body.w as usize);
+        let Some(pane) = self.panes.pane(id) else {
             return;
         };
-        let lines = self
-            .docs
-            .iter()
-            .find(|d| d.id == pane.doc_id)
-            .map_or(1, |d| d.line_count());
-        pane.view.scroll_line = pane
-            .view
-            .scroll_line
-            .saturating_add_signed(delta)
-            .min(lines.saturating_sub(1));
+        let Some(doc) = self.docs.iter().find(|doc| doc.id == pane.doc_id) else {
+            return;
+        };
+        let wrap = self.wrap_at(width.saturating_sub(gutter_width(doc, &self.options) as usize));
+        let top = (pane.view.scroll_line, pane.view.scroll_row);
+        let top = scrolled(doc, top, delta, 0, wrap);
+        if let Some(pane) = self.panes.pane_mut(id) {
+            (pane.view.scroll_line, pane.view.scroll_row) = top;
+        }
     }
 
     /// Arms the switcher with the tab `step` away from the current one

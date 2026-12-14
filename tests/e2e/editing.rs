@@ -320,3 +320,61 @@ fn a_file_without_read_permission_says_why_it_does_not_open() {
     assert_eq!(e.app().doc().name(), "a.js");
     std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o644)).unwrap();
 }
+
+const LONG_LINES: &str = "short line\nThe quick brown fox jumps over the lazy dog and keeps running far away from the farm\nend\n";
+
+fn wrapped() -> Harness {
+    Harness::builder()
+        .size(40, 10)
+        .file("notes.txt", LONG_LINES)
+        .config("yate.json", r#"{ "options": { "wordWrap": true } }"#)
+        .open("notes.txt")
+        .start()
+}
+
+#[test]
+fn word_wrap_shows_long_lines_on_several_rows() {
+    let mut e = wrapped();
+    e.keys("ctrl+home down down down");
+    let (line, col) = e.app().doc().line_col(e.app().doc().selection.head);
+    assert_eq!((line, col), (1, 70));
+    e.snapshot("editing_word_wrap");
+    e.keys("down");
+    assert_eq!(e.app().doc().line_col(e.app().doc().selection.head), (2, 0));
+}
+
+#[test]
+fn word_wrap_puts_a_click_on_its_row() {
+    let mut e = wrapped();
+    e.click(7, 3);
+    assert_eq!(
+        e.app().doc().line_col(e.app().doc().selection.head),
+        (1, 37)
+    );
+}
+
+#[test]
+fn word_wrap_toggles_from_the_command_palette() {
+    let mut e = wrapped();
+    e.keys("ctrl+home down end");
+    e.command("view.toggleWordWrap");
+    assert!(!e.app().options.word_wrap);
+    e.snapshot("editing_word_wrap_off");
+}
+
+#[test]
+fn word_wrap_scrolls_within_a_line_taller_than_the_screen() {
+    let words: Vec<String> = (1..=60).map(|n| format!("word{n}")).collect();
+    let mut e = Harness::builder()
+        .size(30, 7)
+        .file("long.txt", &format!("first\n{}\nlast\n", words.join(" ")))
+        .config("yate.json", r#"{ "options": { "wordWrap": true } }"#)
+        .open("long.txt")
+        .start();
+    e.keys("down end");
+    e.assert_screen_contains("word60");
+    e.assert_screen_lacks("word1 ");
+    e.snapshot("editing_word_wrap_tall_line");
+    e.scroll(10, 3, -20);
+    e.assert_screen_contains("word1 ");
+}

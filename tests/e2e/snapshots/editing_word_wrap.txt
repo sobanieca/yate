@@ -1,0 +1,16 @@
+# editing_word_wrap
+# start: yate notes.txt
+# keys: ctrl+home down down down
+# 40x10, cursor at column 5, row 4
+┌────────────────────────────────────────┐
+│ notes.txt ×                            │
+│  1  short line                         │
+│  2  The quick brown fox jumps over the │
+│     lazy dog and keeps running far away│
+│      from the farm                     │
+│  3  end                                │
+│  4                                     │
+│                                        │
+│                                        │
+│ EDIT ….txt  text  utf-8  LF  33%  2:71 │
+└────────────────────────────────────────┘

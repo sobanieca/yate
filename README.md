@@ -14,7 +14,7 @@ lines in the gutter, fix a line by hand, and go back to the agent in the next tm
 
 Website and manual: https://adam.sobaniec.com/yate/
 
-> **Status:** version 0.9.0, an early release. Keys, options and the plugin API may still
+> **Status:** version 0.9.1, an early release. Keys, options and the plugin API may still
 > change between versions.
 
 ## Features
@@ -157,7 +157,9 @@ file or folder, the tree, search and yate; and last Keys, the keys that are not 
 Commands with nothing to work on are left out (the pane commands without a split, "Find
 next" without a search, bookmark navigation without bookmarks). Typing filters by section
 and name ("tree toggle"). `yate.json` can give any command a key of its own. "Show full
-path" shows where the current file (or the tree selection) is on disk.
+path" shows where the current file (or the tree selection) is on disk. "Toggle word wrap"
+shows long lines on several rows (the `wordWrap` option in `yate.json` turns it on for
+good); up and down then move by row.
 
 Every default key is Ctrl and a letter, so it works in every terminal, through tmux and in
 Termux: no Alt keys (terminals and window managers take many of them), no Ctrl+Shift (sent
