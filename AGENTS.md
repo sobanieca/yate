@@ -9,7 +9,7 @@ shipped as one binary. It sits between nano and neovim: simple to use like nano 
 keys shown on screen), with project tools like neovim: a file tree, Ctrl+P, live grep, split
 view, go to definition without a language server, and JavaScript plugins in QuickJS.
 
-The current version is 0.9.1, an early release. The 0.x series is still settling, so prefer
+The current version is 0.9.2, an early release. The 0.x series is still settling, so prefer
 the better design over compatibility: change keys, options or the plugin API when needed,
 without shims, and document the change.
 
@@ -39,6 +39,7 @@ git (the tests create git repositories).
 | `queries/definitions/`     | extra tags queries for go to definition                           |
 | `docs/index.html`          | landing page and manual (GitHub Pages)                            |
 | `docs/plugins.md`, `docs/configuration.md` | plugin API and `yate.json` reference              |
+| `adr/`                     | the decisions, one file each                                      |
 | `examples/`                | an example `yate.jsonc` and example plugins                       |
 | `install.sh`               | the installer served at `adam.sobaniec.com/yate/install.sh`     |
 | `xtask/`                   | development tasks behind the cargo aliases                        |
@@ -195,13 +196,14 @@ exception: they show each preset's own colors on purpose. Check new sections in 
 ## Releases
 
 The repository is `sobanieca/yate` on GitHub. Every push to `main` runs `cargo verify`,
-builds binaries for Linux (musl, static; x64 and arm64) and macOS (x64 and arm64) and
+builds binaries for Linux (musl, static; x64 and arm64), macOS (x64 and arm64) and Android
+(arm64, for Termux; see `adr/android-build.md`) and
 publishes them as the GitHub release `v<version>`, with the version from `Cargo.toml`. To ship
 a new release, bump `version` in `Cargo.toml` (and `Cargo.lock`, by building) and the version
 pill in `docs/index.html`.
 
 `.github/workflows/pages.yml` publishes `docs/` (the landing page), `install.sh` and
 `src/help.txt` to `adam.sobaniec.com/yate/`. Each release has gzipped binaries
-(`yate-linux-x64.gz`, `yate-linux-arm64.gz`, `yate-macos-x64.gz`, `yate-macos-arm64.gz`, about
+(`yate-linux-x64.gz`, `yate-linux-arm64.gz`, `yate-android-arm64.gz`, `yate-macos-x64.gz`, `yate-macos-arm64.gz`, about
 7 MB each instead of 55 MB). `install.sh` and `yate update` download them, so their names must
 not change.

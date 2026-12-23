@@ -23,7 +23,24 @@ fn asset_name() -> Option<&'static str> {
         ("linux", "aarch64") => Some("yate-linux-arm64"),
         ("macos", "x86_64") => Some("yate-macos-x64"),
         ("macos", "aarch64") => Some("yate-macos-arm64"),
+        ("android", "aarch64") => Some("yate-android-arm64"),
         _ => None,
+    }
+}
+
+/// The path of the running binary. Termux starts programs through Android's
+/// linker, so there the running executable is the linker, and termux-exec
+/// passes the path of the program in `TERMUX_EXEC__PROC_SELF_EXE`.
+fn current_binary() -> std::io::Result<PathBuf> {
+    let exe = std::env::current_exe()?;
+    let program = std::env::var_os("TERMUX_EXEC__PROC_SELF_EXE").map(PathBuf::from);
+    program_path(exe, program).canonicalize()
+}
+
+fn program_path(exe: PathBuf, program: Option<PathBuf>) -> PathBuf {
+    match program {
+        Some(program) if exe.ends_with("linker64") => program,
+        _ => exe,
     }
 }
 
@@ -106,9 +123,7 @@ pub fn execute() -> Result<(), String> {
             std::env::consts::ARCH
         )
     })?;
-    let exe = std::env::current_exe()
-        .and_then(|path| path.canonicalize())
-        .map_err(|err| format!("Failed to locate the yate binary: {err}"))?;
+    let exe = current_binary().map_err(|err| format!("Failed to locate the yate binary: {err}"))?;
 
     println!("Updating yate {VERSION} -> {latest}...");
     let url = format!("{}/download/v{latest}/{asset}.gz", releases_url());
@@ -252,6 +267,15 @@ mod tests {
         assert!(compressed.len() < binary.len());
         assert_eq!(gunzip(&compressed).unwrap(), binary);
         assert!(gunzip(b"not gzip").is_err());
+    }
+
+    #[test]
+    fn finds_the_binary_behind_the_android_linker() {
+        let linker = PathBuf::from("/apex/com.android.runtime/bin/linker64");
+        let yate = PathBuf::from("/home/.yate/bin/yate");
+        assert_eq!(program_path(linker.clone(), Some(yate.clone())), yate);
+        assert_eq!(program_path(linker.clone(), None), linker);
+        assert_eq!(program_path(yate.clone(), Some("/bin/sh".into())), yate);
     }
 
     #[test]
