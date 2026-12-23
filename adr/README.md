@@ -10,3 +10,4 @@ Each file records one decision of the project: what forced it, the decision, and
 | ADR                                | Decision                                                      |
 | ---------------------------------- | ------------------------------------------------------------- |
 | [android-build](android-build.md)  | Android gets a binary of its own, built with the Android NDK  |
+| [macos-runners](macos-runners.md)  | The macOS x64 binary is built on an Intel runner              |
