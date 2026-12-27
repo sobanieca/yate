@@ -14,7 +14,7 @@ lines in the gutter, fix a line by hand, and go back to the agent in the next tm
 
 Website and manual: https://adam.sobaniec.com/yate/
 
-> **Status:** version 0.9.2, an early release. Keys, options and the plugin API may still
+> **Status:** version 0.9.3, an early release. Keys, options and the plugin API may still
 > change between versions.
 
 ## Features
@@ -224,7 +224,7 @@ See [docs/plugins.md](docs/plugins.md) for the API and
 
 ## Building from source
 
-You need a stable Rust toolchain (1.85 or newer, for the 2024 edition) and a C compiler for
+You need a stable Rust toolchain (1.90 or newer) and a C compiler for
 the tree-sitter grammars. git is needed for the tests and for the git features.
 
 ```bash

@@ -143,7 +143,7 @@ pub fn collect(language: &LanguageConfig, tree: &Tree, text: &str, name: &str) -
     while let Some(found_match) = matches.next() {
         let mut name_node = None;
         let mut definition_node = None;
-        for capture in found_match.captures {
+        for capture in found_match.captures() {
             match definitions.roles[capture.index as usize] {
                 Role::Name => name_node = Some(capture.node),
                 Role::Definition => definition_node = Some(capture.node),

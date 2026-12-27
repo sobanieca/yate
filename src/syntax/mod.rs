@@ -7,7 +7,7 @@ pub mod languages;
 use crate::ui::surface::Style;
 use languages::LanguageConfig;
 use ropey::{Rope, RopeSlice};
-use std::ops::Range;
+use std::ops::{ControlFlow, Range};
 use std::time::{Duration, Instant};
 use tree_sitter::{
     InputEdit, Node, ParseOptions, ParseState, Parser, Point, QueryCursor, StreamingIterator,
@@ -89,9 +89,19 @@ impl Syntax {
     }
 }
 
-fn parse_rope(parser: &mut Parser, rope: &Rope, old_tree: Option<&Tree>) -> Option<Tree> {
+fn stop_after_timeout() -> impl FnMut(&ParseState) -> ControlFlow<()> {
     let started = Instant::now();
-    let mut progress = |_: &ParseState| started.elapsed() > PARSE_TIMEOUT;
+    move |_| {
+        if started.elapsed() > PARSE_TIMEOUT {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    }
+}
+
+fn parse_rope(parser: &mut Parser, rope: &Rope, old_tree: Option<&Tree>) -> Option<Tree> {
+    let mut progress = stop_after_timeout();
     let options = ParseOptions::new().progress_callback(&mut progress);
     let mut read = |byte: usize, _: Point| -> &[u8] {
         if byte >= rope.len_bytes() {
@@ -139,7 +149,7 @@ fn paint<'a, T: TextProvider<I>, I: AsRef<[u8]>>(
     let mut captures = Vec::new();
     let mut matches = cursor.matches(&highlighting.query, root, provider);
     while let Some(found) = matches.next() {
-        for capture in found.captures {
+        for capture in found.captures() {
             let Some(Some(style)) = capture_styles.get(capture.index as usize).copied() else {
                 continue;
             };
@@ -205,8 +215,7 @@ pub fn highlight_text(
 pub fn parse_text(language: &LanguageConfig, text: &str) -> Option<Tree> {
     let mut parser = Parser::new();
     parser.set_language(&language.language()).ok()?;
-    let started = Instant::now();
-    let mut progress = |_: &ParseState| started.elapsed() > PARSE_TIMEOUT;
+    let mut progress = stop_after_timeout();
     let options = ParseOptions::new().progress_callback(&mut progress);
     let bytes = text.as_bytes();
     let mut read = |byte: usize, _: Point| -> &[u8] { bytes.get(byte..).unwrap_or(&[]) };
